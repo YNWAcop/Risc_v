@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0board\panel64"
+cd /d "%~dp0board\unified"
 set "XSCT=F:\FPGA\Downloads\2025.2\Vitis\bin\xsct.bat"
 if not exist "%XSCT%" set "XSCT=D:\vivado\2025.2\Vitis\bin\xsct.bat"
 if not exist "%XSCT%" for %%I in (xsct.bat) do if not "%%~$PATH:I"=="" set "XSCT=%%~$PATH:I"
@@ -10,15 +10,15 @@ if not exist "%XSCT%" (
   pause
   exit /b 1
 )
-echo [Panel64 Target] Using %XSCT%
-echo Temporary JTAG download to a single Zybo Z7-10 (no Flash write).
-echo Close other JTAG targets first. Press Ctrl+C to cancel.
+echo [RV32 Unified A+B+C] Using %XSCT%
+echo Single JTAG download to Zybo Z7-10 (no Flash write).
+echo Close other JTAG/serial tools first. Press Ctrl+C to cancel.
 pause
 call "%XSCT%" run.tcl
 if errorlevel 1 (
-  echo [ERROR] Download failed. Check JTAG and power.
+  echo [ERROR] Download failed. Check JTAG and board power.
   pause
   exit /b 1
 )
-echo [OK] Loaded. Run Run-Panel64-Live.cmd to start web live bridge.
+echo [OK] Unified A+B+C board ready! Run Run-Web.cmd to launch web studio.
 pause

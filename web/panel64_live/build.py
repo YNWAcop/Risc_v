@@ -35,8 +35,8 @@ js = (
 )
 out_html = html + "<script>" + js + "</script></body></html>"
 
-board_live = repo / "board" / "panel64" / "Live.html"
+board_live = repo / "board" / "unified" / "Live.html"
 board_live.parent.mkdir(parents=True, exist_ok=True)
 board_live.write_text(out_html, encoding="utf-8")
-(repo / "RV32-Photo64.html").write_text(out_html, encoding="utf-8")
-print("Built:", board_live, "and", repo / "RV32-Photo64.html")
+(repo / "RV32-Unified.html").write_text(out_html, encoding="utf-8")
+print("Built:", board_live, "and", repo / "RV32-Unified.html")

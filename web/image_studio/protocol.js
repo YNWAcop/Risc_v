@@ -100,15 +100,29 @@
   class Link {
     constructor({onLog=()=>{},onDisconnect=()=>{},timeout=30000}={}) {
       this.onLog=onLog; this.onDisconnect=onDisconnect; this.timeout=timeout;
-      this.port=null; this.job=null; this.opening=false;
+      this.port=null; this.bridge=null; this.job=null; this.opening=false;
     }
-    get connected() { return !!this.port; }
+    get connected() { return !!(this.port || this.bridge); }
     async connect() {
       if(this.connected||this.opening) fail('串口已连接或正在连接');
-      if(!root.navigator?.serial) fail('请用桌面 Chrome 或 Edge 打开本地页面，并允许串口访问');
       this.opening=true;
       let port;
       try {
+        // 优先检测统一本地串口桥接服务 (http://127.0.0.1:8765)，支持同一串口共享 64x64 与 A+B 实验室
+        const origin = (root.location?.origin && root.location.origin.startsWith('http://127.0.0.1:8765'))
+          ? root.location.origin : 'http://127.0.0.1:8765';
+        try {
+          const r = await fetch(origin + '/bridge', {cache:'no-store'});
+          if (r.ok) {
+            const info = await r.json();
+            if (info && info.ok) {
+              this.bridge = origin;
+              this.onLog('[Unified Bridge] 已连接统一板卡服务 (' + (info.port || 'COM') + ')\n');
+              return;
+            }
+          }
+        } catch {}
+        if(!root.navigator?.serial) fail('未检测到本地桥接服务 (Run-Web.cmd)，且当前浏览器不支持 Web Serial');
         port=await root.navigator.serial.requestPort();
         await port.open({baudRate:115200,dataBits:8,stopBits:1,parity:'none',flowControl:'none',bufferSize:65536});
         this.reader=port.readable.getReader();
@@ -149,6 +163,7 @@
       }
     }
     async close() {
+      if(this.bridge) { this.bridge=null; return; }
       const port=this.port;
       if(!port) return;
       this.port=null;
@@ -205,10 +220,30 @@
       if(!this.connected) fail('请先连接开发板串口');
       if(this.job) fail('上一次实验还未结束');
       const {c,steps}=plan(args);
+      const menuCode = c===1 && args.extended ? (args.predict?17:18) : c;
+      if(this.bridge) {
+        const payload = {menu: menuCode, steps: steps.map(([re, val]) => [re.source, String(val)])};
+        const resp = await fetch(this.bridge + '/serial', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload),
+        });
+        const body = await resp.json().catch(() => ({}));
+        if(!resp.ok || !body.ok) fail(body.error || ('统一串口桥请求失败 (' + resp.status + ')'));
+        const text = String(body.text || '');
+        this.onLog(text);
+        if(!c) return null;
+        const result = parse(text);
+        const readAddress = c===1 ? Number(args.address??-1) : -1;
+        if(c===14 && !result.memory.some(cell=>cell.address===4)) fail('缺少第二组运算的 DMEM[4] 回读');
+        if(readAddress>=0 && !result.memory.some(m=>m.address===readAddress)) fail('板端未返回请求的内存地址');
+        if(c>=2 && c<=10 && ![0,4,8].every(a=>result.memory.some(m=>m.address===a))) fail('板端回读不完整，请重试');
+        return result;
+      }
       return new Promise((resolve,reject)=>{
         const j=this.job={c,steps,resolve,reject,lines:[],loaded:false,readAddress:c===1?Number(args.address??-1):-1};
         this.arm(j);
-        this.send(j,c===1 && args.extended ? (args.predict?17:18) : c);
+        this.send(j,menuCode);
       });
     }
   }
