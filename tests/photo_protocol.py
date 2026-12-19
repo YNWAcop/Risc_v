@@ -32,4 +32,21 @@ bridge.port.data=b'R5'+body+bytes([bridge.xor(body)])
 r=bridge.snapshot(True)
 assert r['n']==64 and bytes(r['pixels'])==pixels and r['misses']==67
 print('PASS: packet, readback and 4096 real-photo XSim output pixels')
-
+lab=bridge.pack_lab({'words':[0x02a00093,0x102023,0x2103,0x210633]})
+assert len(lab)==260 and lab[:3]==b'L\x04\x00' and bridge.xor(lab[1:])==0
+assert struct.unpack_from('<I',lab,3)[0]==0x02a00093
+class Query(Port):
+    def reset_input_buffer(self): self.data=b""
+    def write(self,v):
+        assert v==bytes([77,252,252])
+        data=struct.pack('<BII',252,17,7)
+        self.data=b'M'+data+bytes([bridge.xor(data)])
+bridge.port=Query()
+assert bridge.memory({'address':252,'rev':17})['value']==7
+for addr,rev in [(252,16),(-4,17),(256,17),(3,17),(True,17)]:
+    try:
+        bridge.memory({'address':addr,'rev':rev})
+        raise AssertionError('invalid query accepted')
+    except ValueError:
+        pass
+print('PASS: program encoding, DMEM address, bounds, alignment and run revision')

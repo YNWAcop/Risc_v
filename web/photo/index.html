@@ -2,20 +2,20 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RV32 · 照片卷积实验台</title>
 <link rel="stylesheet" href="/style.css">
-<header><div><b class="brand">RV32</b>　单核图像实验台</div><span id="link">正在检查开发板…</span></header>
+<header><div><b class="brand">RV32</b>　单核图像实验台</div><nav><a aria-current="page" href="/">照片与编程</a><a href="/lab">流水线实验</a></nav><span id="link">正在检查开发板…</span></header>
 <main>
 <section class="intro"><div><small>ZYBO Z7-10　 /　 RV32I　 /　 50 MHz</small>
 <h1>照片边缘提取</h1><p>3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值</p></div>
 <div class="actions"><button id="demo">猫咪示例</button><label class="button">导入照片<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button id="save" disabled>导出板端 PNG ↓</button></div></section>
 <div class="work">
 <section class="panel">
-<div class="bar"><h2>图像对照</h2><span id="check">等待发送</span></div>
+<div id="photoBlock"><div class="bar"><h2>图像对照</h2><span id="check">等待发送</span></div>
 <div class="pictures">
 <figure><figcaption>原始照片 <em id="original"></em></figcaption><canvas id="src" width="384" height="384"></canvas></figure>
 <figure><figcaption id="input">灰度采样</figcaption><canvas id="gray" width="64" height="64"></canvas></figure>
 <figure><figcaption id="output">板端卷积</figcaption><div class="empty"><canvas id="out" width="64" height="64"></canvas><span id="waiting">等待板端回读</span></div></figure>
 </div>
-<div class="stats"><div>执行分辨率<strong id="actual">—</strong></div><div>执行周期<strong id="cycles">—</strong></div><div>分支误判 / 总数<strong id="miss">—</strong></div><div>预测命中率<strong id="rate">—</strong></div></div>
+</div><div id="generalBlock" hidden><div class="bar"><h2>通用 RV32I 程序</h2></div><p>使用 ADD、SUB、逻辑、移位、分支和对齐的 LW / SW。将结果写入 x12，使用 SW 保存需要查询的数据。</p><section class="memory"><h2>DMEM 内存查询</h2><p>最终值 · 字节地址 0x00～0xFC，4 字节对齐</p><div class="ask"><input id="address" aria-label="DMEM 字节地址" value="0x00" placeholder="十进制或 0x 地址" autocomplete="off"><button id="readBtn">读取 ↵</button></div><output id="memValue"></output><p id="memInfo" role="status"></p></section></div><div class="stats"><div><span id="measure">执行分辨率</span><strong id="actual">—</strong></div><div>执行周期<strong id="cycles">—</strong></div><div>分支误判 / 总数<strong id="miss">—</strong></div><div>预测命中率<strong id="rate">—</strong></div></div>
 <div class="bar"><h2>分支预测对照</h2><span id="compare">同图同程序分别运行两次</span></div>
 <table><thead><tr><th>策略</th><th>周期</th><th>误判</th><th>命中率</th><th>回读</th></tr></thead>
 <tbody><tr id="static"><td>静态顺序</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
@@ -25,7 +25,7 @@
 </section>
 <section class="panel code">
 <div class="bar"><h2>在线编程</h2><button id="reset">恢复示例</button></div>
-<div class="row"><select id="mode"><option value="asm">汇编控制</option><option value="hand">手动控制</option></select>
+<div class="row"><select id="mode"><option value="asm">汇编控制</option><option value="general">通用程序</option><option value="hand">手动控制</option></select>
 <select id="predict"><option value="1">动态 BHT + BTB</option><option value="0">静态顺序取指</option></select></div>
 <p id="hint"></p>
 <textarea id="asm" spellcheck="false" aria-label="汇编或机器码"></textarea>
@@ -36,5 +36,5 @@
 </section>
 </div>
 </main>
-<script src="/assembler.js"></script><script src="/studio.js"></script>
+<script src="/assembler.js"></script><script src="/memory.js"></script><script src="/studio.js"></script>
 </html>

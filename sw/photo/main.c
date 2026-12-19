@@ -116,6 +116,26 @@ static int accept(void){
  pred=flags&1;manual=flags>>1;len=count;page=0;resize(size);load(!manual);
  return 1;
 }
+// L packet: count, prediction flag, 64 little-endian instructions.
+// The photo sampler and the x12 dimension convention are bypassed here.
+static int load_lab(void){
+ u32 count=packet[0];
+ if(!count||count>64||packet[1]>1)return 0;
+ manual=0;page=0;n=0;len=0;pos=0;rev++;
+ command(OP(4)|512|count|((u32)packet[1]<<8));
+ for(u32 i=0;i<count;i++){
+  const byte *p=packet+2+4*i;
+  command(OP(1)|p[0]|((u32)p[1]<<8));
+  command(OP(2)|(i<<16)|p[2]|((u32)p[3]<<8));
+ }
+ command(OP(5));
+ return 1;
+}
+static void read_lab(void){
+ u32 s=stat(0),a=packet[0];
+ if((s&0x5f)!=0x41 || (a&3)){tx('E');return;}
+ tx('M');check=0;put(a);word(rev);word(rd(OP(12)|a));tx(check);
+}
 void test_main(void){
  U(0)=40;U(0)=43;while(U(0)&3){}
  U(4)=32;U(24)=62;U(52)=13;U(0)=20;
@@ -123,16 +143,19 @@ void test_main(void){
  for(;;){
   if(!(U(44)&2)){
    byte b=U(48);
-   if(b=='P'){
+   if(b=='P'||b=='L'||b=='M'){
+    u32 size=b=='M'?1:b=='L'?258:sizeof packet;
     byte sum=0;u32 i=0;
-    for(;i<=sizeof packet;i++){
+    for(;i<=size;i++){
      u32 limit=3000000;
      while((U(44)&2)&&--limit){}
      if(!limit)break;
      byte c=U(48);sum^=c;
-     if(i<sizeof packet)packet[i]=c;
+     if(i<size)packet[i]=c;
     }
-    tx(i==sizeof packet+1&&!sum&&accept()?'K':'E');
+    if(i!=size+1||sum)tx('E');
+    else if(b=='M')read_lab();
+    else tx((b=='L'?load_lab():accept())?'K':'E');
    }else if(b=='?'||b=='F')reply(b=='F');
   }
   panel();

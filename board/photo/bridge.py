@@ -14,7 +14,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HOST = '127.0.0.1:8765'
-FILES = {'/': 'photo/index.html', '/studio.js': 'photo/studio.js',
+FILES = {'/lab':'photo/lab.html','/lab.js':'photo/lab.js','/lab.css':'photo/lab.css',
+         '/memory.js':'photo/memory.js','/menu.js':'photo/menu.js','/menu.css':'photo/menu.css',
+         '/wave.js':'image_studio/wave.js','/sim.js':'shared/sim.js','/': 'photo/index.html', '/studio.js': 'photo/studio.js',
          '/style.css': 'photo/style.css', '/kernel.s': 'photo/kernel.s',
          '/assembler.js': 'image_studio/assembler.js', '/cat.png': 'panel64_live/assets/chelsea.png'}
 FIELDS = 'status cycles branches misses taken stalls forwards redirects retired x12 writes n rev manual page pos'.split()
@@ -39,6 +41,34 @@ def pack(job):
     flags = bool(job['predict']) + 2*bool(job['manual'])
     data = bytes([n,len(words),flags]) + struct.pack('<64I',*(words+[0]*(64-len(words)))) + image
     return b'P'+data+bytes([xor(data)])
+
+
+def pack_lab(job):
+    words=job['words']
+    if not isinstance(words,list) or not 1<=len(words)<=64 or not all(
+            type(w) is int and 0<=w<=0xffffffff for w in words):
+        raise ValueError('需要 1～64 条 32 位机器码')
+    payload=bytes([len(words),bool(job.get('predict'))])+struct.pack('<64I',*(words+[0]*(64-len(words))))
+    return b'L'+payload+bytes([xor(payload)])
+
+
+def memory(job):
+    address=job['address']
+    if type(address) is not int or not 0<=address<=252 or address%4:
+        raise ValueError('DMEM 字节地址应为 0～252 的 4 的倍数')
+    if not port:
+        raise ValueError('开发板未连接')
+    port.reset_input_buffer()
+    port.write(bytes([77,address,address]))
+    if receive(1)!=b'M':
+        raise ValueError('请先完成一次课堂实验或通用程序')
+    data=receive(9)
+    a,rev,value=struct.unpack('<BII',data)
+    if xor(data)!=receive(1)[0] or a!=address:
+        raise ValueError('读回地址或校验错误')
+    if job.get('rev')!=rev:
+        raise ValueError('开发板已执行其他程序，请重新运行本次实验')
+    return dict(address=a,rev=rev,value=value)
 
 
 def receive(n):
@@ -67,20 +97,23 @@ def snapshot(full):
     return result
 
 
-def board(job):
+def board(job,lab=False):
     if not port:
         raise ValueError('未连接开发板，仅可预览输入和编译')
     port.reset_input_buffer()
     if job is not None:
-        port.write(pack(job))
+        port.write(pack_lab(job) if lab else pack(job))
         if receive(1) != b'K':
             raise ValueError('固件拒绝程序或照片')
-        if not job['manual']:
+        if lab or not job['manual']:
             deadline = time.monotonic()+2
             while not snapshot(False)['status'] & 9:
                 if time.monotonic()>deadline:
                     raise TimeoutError('等待执行超时')
-    return snapshot(True)
+    r=snapshot(True)
+    if lab and (r["status"] & 0x5f)!=0x41:
+        raise ValueError("程序未完成、超时或 SW 地址越界，请检查字对齐及新版位流")
+    return r
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -95,7 +128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_request(self, post):
         if self.headers.get('Host') != HOST:
             return self.send_error(403)
-        if post and (self.path!='/run' or self.headers.get('Origin')!='http://'+HOST
+        if post and (self.path not in ('/run','/execute','/memory') or self.headers.get('Origin')!='http://'+HOST
                      or self.headers.get_content_type()!='application/json'):
             return self.send_error(403)
         try:
@@ -103,7 +136,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 length=int(self.headers['Content-Length'])
                 if not 0<length<12000:
                     raise ValueError('请求长度无效')
-                with lock: result=board(json.loads(self.rfile.read(length)))
+                job=json.loads(self.rfile.read(length))
+                with lock:
+                    result=memory(job) if self.path=='/memory' else board(job,self.path=='/execute')
             elif self.path in FILES:
                 f=ROOT/'web'/FILES[self.path]
                 self.answer(f.read_bytes(),{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',

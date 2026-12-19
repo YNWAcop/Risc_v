@@ -5,13 +5,47 @@ module tb_photo;
  always #10 clk=~clk;
  task send(input [31:0] v);
  begin @(negedge clk);sel=v;repeat(2) @(negedge clk);sel=0;end endtask
+ reg [31:0] lab[0:1407];
+ integer i,base,logs;
+ task classroom;
+ begin
+  logs=$fopen("lab-traces.txt","w");
+  $readmemh("lab.hex",lab);
+  for(base=0;base<1408;base=base+88)begin
+    send('h40000200|lab[base+1]);
+    for(i=0;i<lab[base+1];i=i+1)begin
+      send('h10000000|lab[base+8+i][15:0]);
+      send('h20000000|(i<<16)|lab[base+8+i][31:16]);
+    end
+    send('h50000000);
+    wait(dut.done||dut.timeout);
+    @(negedge clk);
+    if(dut.bad||dut.timeout||dut.x12!==lab[base+2]||dut.cycles!==lab[base+3]||
+       dut.stalls!==lab[base+4]||dut.fwds!==lab[base+5]||dut.reds!==lab[base+6]||dut.retired!==lab[base+7])
+      $fatal(1,"menu %d x12=%d cycles=%d",lab[base],dut.x12,dut.cycles);
+    for(i=0;i<64;i=i+1)begin
+      sel='hc0000000+i*4;#1;
+      if(mon!==lab[base+24+i])$fatal(1,"DMEM %d: %d expected %d",i*4,mon,lab[base+24+i]);
+    end
+    for(i=0;i<dut.cycles;i=i+1)begin
+      sel='ha0000000+i;#1;
+      $fwrite(logs,"%0d %0d %08h ",lab[base],i,mon);
+      sel='ha0000020+i;#1;
+      $fdisplay(logs,"%08h",mon);
+    end
+    $display("LAB PASS menu=%0d cycles=%0d x12=%0d",lab[base],dut.cycles,dut.x12);
+    @(negedge clk);sel=0;repeat(2)@(negedge clk);
+  end
+  $fclose(logs);
+ end endtask
  reg [31:0] prog[0:37];
- reg [7:0] cat[0:4095]; integer source,fd; integer n,i,x,y,a,b,k,p,refval,mode,staticcycles;
+ reg [7:0] cat[0:4095]; integer source,fd; integer n,x,y,a,b,k,p,refval,mode,staticcycles;
  function integer sample(input integer r,c);
  begin sample=(r<0||c<0||r>=n||c>=n)?0:(source?cat[((2*r+1)*32/n)*64+(2*c+1)*32/n]:((17*r+7*c+r*c)%256));end endfunction
  initial begin
   $readmemh("prog.hex",prog);
   repeat(5) @(negedge clk);reset=0;
+  classroom;
   $readmemh("cat.hex",cat);
   for(source=0;source<=1;source=source+1)for(n=8;n<=64;n=n*2)begin
    for(mode=0;mode<2;mode=mode+1)begin
@@ -46,5 +80,3 @@ module tb_photo;
  end
  initial #60000000 $fatal(1,"timeout");
 endmodule
-
-

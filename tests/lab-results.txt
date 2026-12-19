@@ -1,0 +1,16 @@
+LAB PASS menu=2 cycles=11 x12=2
+LAB PASS menu=3 cycles=11 x12=11
+LAB PASS menu=4 cycles=12 x12=4294967284
+LAB PASS menu=5 cycles=11 x12=13
+LAB PASS menu=6 cycles=11 x12=7
+LAB PASS menu=7 cycles=11 x12=80
+LAB PASS menu=8 cycles=11 x12=1
+LAB PASS menu=9 cycles=11 x12=0
+LAB PASS menu=10 cycles=11 x12=13
+LAB PASS menu=11 cycles=9 x12=10
+LAB PASS menu=12 cycles=10 x12=8
+LAB PASS menu=13 cycles=9 x12=8
+LAB PASS menu=14 cycles=12 x12=7
+LAB PASS menu=15 cycles=10 x12=84
+LAB PASS menu=16 cycles=9 x12=8
+LAB PASS menu=1 cycles=11 x12=13

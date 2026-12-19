@@ -1,0 +1,161 @@
+#form {
+  width:min(860px,calc(100vw - 32px)); max-width:none; padding:0; overflow:hidden;
+  max-height:calc(100dvh - 32px); border:1px solid #d5e1e5; border-radius:18px;
+  box-shadow:0 24px 90px #061f3955; color:#193648; background:#fff;
+}
+#form::backdrop {background:#0b203bbd; backdrop-filter:blur(3px)}
+#inputs {max-height:calc(100dvh - 36px); display:flex; flex-direction:column}
+.catalog-head,.catalog-foot,.program-head {display:flex; align-items:center; justify-content:space-between; gap:12px}
+.catalog-head {padding:18px 25px 10px}
+.catalog-head h2 {font-size:25px; font-weight:750; letter-spacing:.02em}
+.close-menu {display:grid; place-items:center; width:32px; height:32px; padding:0; font:23px/1 Arial; border:0; color:#4e6878; background:#edf2f4}
+.catalog-groups {
+  display:flex; gap:14px; flex-wrap:wrap; padding:0 24px; border-bottom:1px solid #d6e2e6;
+}
+.catalog-groups button {
+  padding:9px 4px; background:transparent; border:0; border-radius:0;
+  border-bottom:3px solid transparent; color:#526a78; font-size:14px;
+}
+.catalog-groups button[aria-pressed="true"] {border-color:#138071; color:#075e55}
+.catalog-scroll {overflow:auto; overscroll-behavior:contain; min-height:0}
+.catalog-body {display:grid; grid-template-columns:minmax(210px,.84fr) minmax(0,1.5fr); min-height:332px}
+.experiment-list {padding:15px 12px; background:#f1f5f6; border-right:1px solid #d9e4e7}
+.experiment-item {
+  display:grid; grid-template-columns:54px 1fr 17px; align-items:center; gap:9px;
+  min-height:44px; width:100%; margin-bottom:3px; padding:6px 10px;
+  text-align:left; color:#324d5b; background:transparent; border:1px solid transparent;
+}
+.experiment-item[aria-pressed="true"] {background:#fff; border-color:#9ac6bc; color:#0c6055; box-shadow:inset 3px 0 #247a69}
+.experiment-item:hover {background:#e6efed; filter:none}
+.opcode {font:700 12px/1.4 Consolas,monospace; letter-spacing:.03em; color:#476a77}
+.experiment-item[aria-pressed="true"] .opcode,.selection-mark {color:#177461}
+.selection-mark {font-size:15px; visibility:hidden}
+.experiment-item[aria-pressed="true"] .selection-mark {visibility:visible}
+.experiment-detail {min-width:0; padding:21px 25px 22px}
+.experiment-meta {color:#42746f; font:600 12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; letter-spacing:.05em}
+.experiment-detail h3 {font-size:25px; line-height:1.4; margin:1px 0 6px}
+#experimentHint {color:#4a6373; font-size:14px; line-height:1.65; margin:0 0 15px}
+#params {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+#params.raw-fields {grid-template-columns:1fr}
+#params .pair-operation {min-width:0}
+#params .pair-operation label {display:block; margin-bottom:6px; font-size:12px}
+#params .pair-operation select {display:block; width:100%; margin-top:5px; padding:7px; color:#183d40; background:white; border:1px solid #b5c8ca; border-radius:6px}
+#params label {margin:0 0 11px; font-weight:600; font-size:14px}
+#params small {font-weight:400; color:#546d79; font-size:11px}
+#params input,#params textarea {
+  margin-top:4px; display:block; font:15px/1.4 Consolas,monospace; background:#fff; border:1px solid #abbfc8;
+}
+#params textarea {resize:vertical; min-height:74px; max-height:30vh}
+.program-preview {color:#e9f6f6; background:#182f40; border-radius:10px; padding:11px 14px}
+.program-head {font-size:13px; padding-bottom:7px; border-bottom:1px solid #3a505b}
+#wordCount {font-size:12px; color:#a9c8cd}
+#programLines {margin:6px 0 0; max-height:122px; overflow:auto; color:#d2ebe7; font:14px/1.65 Consolas,monospace}
+.instruction-offset {color:#88adaf}
+.cycle-preview {margin:0 0 14px}
+.cycle-preview-head,.cycle-switch,.stage-preview {display:flex; align-items:center}
+.cycle-preview-head {justify-content:space-between; gap:6px; margin-bottom:7px}
+.cycle-preview-head b {font-size:13px; color:#355768}
+.cycle-switch {padding:2px; background:#edf3f4; border-radius:6px}
+.cycle-switch button {border:0; padding:3px 6px; border-radius:4px; font-size:12px; background:transparent; color:#526b76}
+.cycle-switch button[aria-pressed="true"] {background:#fff; color:#095c54; box-shadow:0 1px 3px #122d4126}
+.stage-preview {gap:4px}
+.stage-preview > div {flex:1; min-width:0; border-top:3px solid #86b1ce; border-radius:4px; padding:5px 6px; background:#eaf2f9}
+.stage-preview > :nth-child(2) {border-color:#ac95d2; background:#f0edf8}
+.stage-preview > :nth-child(3) {border-color:#d3a25b; background:#faf1df}
+.stage-preview > :nth-child(4) {border-color:#66ab9b; background:#e8f3ef}
+.stage-preview > :nth-child(5) {border-color:#c58da9; background:#f8edf2}
+.stage-preview > .vacant {border-color:#bbc7ce; background:#f2f5f6}
+.stage-preview span,.stage-preview b {display:block; font:12px/1.45 Consolas,monospace; color:#405666}
+.stage-preview b {font-size:14px; font-weight:700; color:#213c4b}
+#inputError {margin:8px 0 0; color:#9e382f; font-size:13px}
+.catalog-foot {padding:12px 24px; border-top:1px solid #d9e3e7; background:#fbfdfd; flex:none}
+#formNote {font-size:13px; display:flex; align-items:center; gap:7px; color:#475f6f}
+#formNote::before {content:""; width:8px; height:8px; border-radius:50%; background:#8295a2}
+#formNote.board-target::before {background:#218264}
+#run {min-width:136px; background:#006e63; padding:9px 18px}
+#form :is(button,textarea,input,pre):focus-visible,.picker button:focus-visible {outline:3px solid #d5972b; outline-offset:-2px}
+@media(max-width:900px) {
+  .picker {gap:6px}
+  .picker .presets {gap:4px}
+  .picker .presets button {padding:6px; gap:6px}
+  .picker .presets small {display:none}
+}
+@media(max-width:680px) {
+  .picker {grid-template-columns:auto minmax(0,1fr)}
+  #configure {padding:6px 9px; gap:4px; flex-wrap:wrap; align-content:center; justify-content:center; max-width:76px}
+  #configure .catalog-icon {font-size:18px}
+  #configure span:last-child {display:none}
+  .picker .presets {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .picker .presets button {gap:6px; padding:5px 6px}
+  .presets b {font-size:13px}
+  .preset-sign {width:24px; height:24px}
+  #form {width:calc(100vw - 14px); max-height:calc(100dvh - 14px); border-radius:13px}
+  #inputs {max-height:calc(100dvh - 18px)}
+  .catalog-head {padding:12px 13px 4px}
+  .catalog-head h2,.experiment-detail h3 {font-size:21px}
+  .catalog-groups {padding:0 9px; gap:2px}
+  .catalog-groups button {font-size:13px; padding:8px 5px}
+  .catalog-body {display:block; min-height:0}
+  .experiment-list {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding:8px 10px; border:0; border-bottom:1px solid #d9e4e7}
+  .experiment-item {grid-template-columns:auto 1fr; gap:5px; margin:0; min-height:35px; padding:5px 7px; font-size:13px}
+  .experiment-item .selection-mark {display:none}
+  .opcode {font-size:10px}
+  .experiment-detail {padding:13px}
+  .catalog-foot {padding:10px 13px}
+  #run {min-width:108px; padding:8px}
+}
+dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px)}
+#form,#guide,#consoleBox {
+  color:#122c34; border:1px solid #a6bab6; border-radius:15px;
+  box-shadow:0 28px 95px #061c2966,0 2px 8px #091d281a;
+}
+#form {width:min(890px,calc(100vw - 32px))}
+.catalog-head,.catalog-groups {background:#142c34; color:#edf6f2}
+.catalog-head {padding:18px 25px 10px}
+.catalog-head h2 {font-size:25px; letter-spacing:.04em}
+.catalog-head .close-menu {background:#26434b; border:1px solid #435c60; color:#d5e9e5}
+.catalog-head .close-menu:hover {background:#36565b}
+.catalog-groups {gap:18px; border-bottom:0}
+.catalog-groups button {color:#b4caca; font-weight:550; padding-bottom:11px}
+.catalog-groups button:hover {color:#fff; filter:none}
+.catalog-groups button[aria-pressed="true"] {color:#a9f3d4; border-color:#8cddbe}
+.catalog-body {grid-template-columns:minmax(215px,.78fr) minmax(0,1.55fr)}
+.experiment-list {background:linear-gradient(90deg,#eef4f1,#f3f6f4); padding:16px 12px}
+.experiment-item {grid-template-columns:52px 1fr 16px; min-height:43px; gap:9px}
+.opcode {text-align:center; padding:3px 2px; border:1px solid #d3ded9; border-radius:4px; color:#3d615a; background:#f9fbf9}
+.experiment-item[aria-pressed="true"] {background:#e4f3eb; border-color:#a5caba}
+.experiment-item[aria-pressed="true"] .opcode {background:#215545; border-color:#215545; color:#e3f7e8}
+.experiment-detail {padding:22px 26px; background:#fff}
+.experiment-meta {color:#486963; font-size:12px; letter-spacing:.05em}
+.experiment-detail h3 {margin:3px 0 7px; font-size:27px; letter-spacing:.02em}
+#experimentHint {line-height:1.7; color:#455e64}
+.program-preview {padding:12px 15px; background:linear-gradient(115deg,#172e37,#17393d); border:1px solid #2b4a4e}
+.program-head {border-bottom-color:#405b5b}
+#programLines {font:14px/1.7 var(--mono); color:#def4ea}
+.instruction-offset {color:#9ebcb7}
+.stage-preview > div {border-radius:4px; padding:6px 8px}
+.stage-preview b {font:700 15px/1.5 var(--mono)}
+.catalog-foot {background:#f5f8f6; padding:12px 24px}
+#run {background:#1c614e; color:#fff; border:1px solid #115640; box-shadow:0 2px 4px #1344341f}
+#run:disabled {box-shadow:none}
+#consoleBox,#guide {padding:24px; background:#f9fcfa}
+#consoleBox h2,#guide h2 {font-size:22px; padding-bottom:10px; border-bottom:2px solid #c4dcd2}
+#consoleBox p,#guide p {color:#40595e; line-height:1.7}
+#consoleBox #linkState {color:#1c604d; font-weight:650}
+#consoleBox #log {padding:13px 15px; background:#142d35; color:#b9ead8; border:1px solid #456260; border-radius:8px; font:14px/1.65 var(--mono)}
+#consoleBox textarea::placeholder {color:#aec4c5}
+#consoleBox .actions,#guide [data-close] {margin-top:10px}
+#consoleBox #ioError {margin:0; color:#a53430}
+#consoleBox #ioError:not(:empty) {margin-top:8px}
+@media(max-width:680px) {
+  #form {width:calc(100vw - 14px)}
+  .catalog-head {padding:13px 14px 5px}
+  .catalog-groups {gap:2px}
+  .catalog-groups button {padding:8px 5px}
+  .experiment-list {padding:8px 9px}
+  .experiment-item {grid-template-columns:auto 1fr; gap:5px; min-height:36px; padding:4px}
+  .opcode {padding:2px 3px; font-size:10px}
+  .experiment-detail {padding:14px}
+  .experiment-detail h3 {font-size:22px}
+  .catalog-foot,#consoleBox,#guide {padding:12px}
+}

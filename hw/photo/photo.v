@@ -30,7 +30,21 @@ module photo #(parameter DB=750000)(
  wire timeout=cycles>=2000000 && !done;
  wire go=(running||step)&&!clear&&!timeout&&!done;
  wire [7:0] gray_byte=gray[addr[12:0]];
- wire [31:0] load={4{gray_byte}};
+ // Small word-addressable classroom DMEM; valid bits give deterministic
+ // zeroes in unwritten words without resetting the distributed RAM.
+ reg lab=0;
+ reg [63:0] valid_words=0;
+ (* ram_style="distributed" *) reg [31:0] dmem [0:63];
+ wire [5:0] idx=go?addr[7:2]:sel[7:2];
+ wire [31:0] word_data=valid_words[idx]?dmem[idx]:0;
+ wire [31:0] load=lab?word_data:{4{gray_byte}};
+ always @(posedge clk) begin
+   if(reset || (clear && lab)) valid_words<=0;
+   else if(we && lab && addr<256 && addr[1:0]==0 && be==15)begin
+     dmem[addr[7:2]]<=wd;
+     valid_words[addr[7:2]]<=1;
+   end
+ end
  wire [63:0] trace;
  reg [12:0] writes=0;
  reg bad=0;
@@ -38,14 +52,14 @@ module photo #(parameter DB=750000)(
  always @(posedge clk) begin
    prev<=op;
    step<=0;
-   if(reset) begin running<=0;clear<=1;lights<=0;length<=0;predict<=0;end
+   if(reset) begin running<=0;clear<=1;lights<=0;lab<=0;length<=0;predict<=0;end
    else begin
      if(done||timeout) running<=0;
      if(fire) case(op)
       1:if(clear) low<=sel[15:0];
       2:if(clear) imem[sel[21:16]]<={sel[15:0],low};
       3:if(clear && sel[20:8]<4356) gray[sel[20:8]]<=sel[7:0];
-      4:begin clear<=1;running<=0;length<=sel[6:0];predict<=sel[8];end
+      4:begin clear<=1;running<=0;lab<=sel[9];length<=sel[6:0];predict<=sel[8];end
       5:begin clear<=0;running<=1;end
       6:begin clear<=0;running<=0;step<=1;end
       7:running<=0;
@@ -55,7 +69,10 @@ module photo #(parameter DB=750000)(
    end
    if(clear||reset) begin writes<=0;bad<=0;end
    else if(we) begin
-     if(addr==32'h2000+writes && writes<4096 && (be==1||be==2||be==4||be==8)) begin
+     if(lab)begin
+       if(addr>=256 || addr[1:0]!=0 || be!=15) bad<=1;
+       else writes<=writes+1;
+     end else if(addr==32'h2000+writes && writes<4096 && (be==1||be==2||be==4||be==8)) begin
        pixels[addr[11:0]]<=pixel;
        writes<=writes+1;
      end else bad<=1;
@@ -63,10 +80,11 @@ module photo #(parameter DB=750000)(
  end
  always @* begin
    case(op)
+     12:monitor=word_data;
      9:monitor={24'b0,pixels[sel[11:0]]};
      10:monitor=sel[5]?trace[63:32]:trace[31:0];
      default:case(sel[3:0])
-      0:monitor={16'h5256,sync1[7:4],stable,2'b0,predict,bad,timeout,clear,running,done};
+      0:monitor={16'h5256,sync1[7:4],stable,1'b0,lab,predict,bad,timeout,clear,running,done};
       1:monitor=cycles;
       2:monitor=branches;
       3:monitor=misses;
