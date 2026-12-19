@@ -627,14 +627,17 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
     const [words,expected,checks]=build(options);
     const instructions=words.map((w,i)=>({...unpack(w),pc:4*i}));
     const rf=Array(32).fill(0), mem=options.initialMemory?Array.from(options.initialMemory,u):Array(64).fill(0);
-    if(mem.length!==64)throw Error('初始 DMEM 必须为 64 个字');
+    // 兼容标准 64 字与 C 组 16/32/64 宽图仿真（66 / 258 / 1024 字）
+    if(![64,66,258,1024].includes(mem.length))throw Error('初始 DMEM 长度不支持：'+mem.length);
     const stats={cycles:0,stalls:0,forwarded:0,redirects:0,retired:0}, frames=[];
+    const bht=new Uint8Array(64).fill(1), btb=new Array(64);
+    const predictor={enabled:!!options.predict,branches:0,misses:0,taken:0};
     let pc=0,d=null,e=null,m=null,w=null;
     // RTL retains the EX source IDs across bubbles. Ungated forward selectors
     // are sampled even on an invalid EX cycle, but do not increment the counter.
     let exA=0,exB=0,latchedD=null;
     for(;;){
-      if(stats.cycles>=4096)throw Error('离线演示已达到 4096 周期上限，请检查跳转或循环。');
+      if(stats.cycles>=(options.wide?90000:4096))throw Error('离线演示已达到周期上限，请检查跳转或循环。');
       const fetch=instructions[pc/4]||null;
       const stages=[fetch,d,e,m,w].map(x=>x?x.pc/4:null);
       const empty=stages.every(x=>x===null);
@@ -648,32 +651,48 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
       const read=r=>src(r)===2?m.value:rf[r];
       const a=d?read(d.rs):0,b=d?read(d.rt):0;
       const taken=[a===b,a!==b,false,false,(a|0)<(b|0),(a|0)>=(b|0),a<b,a>=b];
-      const jump=+!!(d&&!stall&&(d.op===111||d.op===103||(d.op===99&&taken[d.f])));
+      // IF observes the table before ID trains it at this edge.
+      const slot=pc>>>2;
+      const predicted=!!(fetch && predictor.enabled && bht[slot]>=2 && btb[slot]!=null);
+      const resolved=d?.op===99 && !stall;
+      const actual=!!(resolved && taken[d.f]);
+      const nextPC=predicted?btb[slot]:pc+4;
+      const target=d?.op===103?u((a+d.k)&~1):d?u(d.pc+d.k):0;
+      const correct=resolved && !actual ? d.pc+4 : target;
+      const jump=+!!(d&&!stall&&(d.op===111||d.op===103||(resolved && d.nextPC!==correct)));
+      if(resolved){
+        const i=d.pc>>>2;
+        predictor.branches++;
+        predictor.taken+=+actual;
+        predictor.misses+=+(actual!==d.predicted);
+        bht[i]=Math.min(3,Math.max(0,bht[i]+(actual?1:-1)));
+        btb[i]=target;
+      }
       let write=null,readAddress=null;
       let nextW=m;
       if(m?.op===3){
-        readAddress=m.value&252;
+        readAddress=m.value&(options.wide?0xfffffffc:252);
         nextW={...m,value:load(mem[readAddress>>>2],m.value,m.f)};
       } else if(m?.op===35){
         const address=m.value&252,i=address>>>2,shift=8*(m.value&3);
         const mask=m.f===2?-1:(m.f===1?65535:255)<<shift;
-        mem[i]=u((mem[i]&~mask)|((m.store<<shift)&mask));
-        write={address,value:mem[i]};
+        if(!options.wide)mem[i]=u((mem[i]&~mask)|((m.store<<shift)&mask));
+        write={address,value:options.wide?m.store:mem[i]};
       }
       const nextM=e?{...e,value:execute(e,read(e.rs),read(e.rt)),store:read(e.rt)}:null;
       stats.cycles++;stats.stalls+=stall;stats.redirects+=jump;stats.retired+=+!!w;
       if(e)stats.forwarded+=+(fwdA!==0)+(fwdB!==0);
-      frames.push({cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
-        registers:rf.slice(),dmem:mem.slice(),pc,wb:w?.rd?{rd:w.rd,value:w.value}:null});
+      frames.push({predicted,idPredicted:!!d?.predicted,actual,resolved,cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
+        registers:options.wide?null:rf.slice(),dmem:options.wide?null:mem.slice(),pc,wb:w?.rd?{rd:w.rd,value:w.value}:null});
       if(empty)break;
       w=nextW;m=nextM;e=stall?null:d;
       if(!stall){
         exA=latchedD?.rs||0;exB=latchedD?.rt||0;
-        if(jump){pc=d.op===103?u((a+d.k)&~1):u(d.pc+d.k);d=null;}
-        else {d=fetch;if(fetch){latchedD=fetch;pc+=4;}}
+        if(jump){pc=correct;d=null;}
+        else {d=fetch?{...fetch,predicted,nextPC}:null;if(fetch){latchedD=fetch;pc=nextPC;}}
       }
     }
-    return {words,frames,stats,x12:rf[12],expected,registers:rf,
+    return {words,frames,stats,predictor,x12:rf[12],expected,registers:rf,
       memory:mem.map((value,i)=>({address:i*4,value,...(i*4 in checks?{expected:checks[i*4]}:{})}))};
   }
   root.Sim={run,defaultPair,program:options=>build(options)[0],decode:w=>unpack(w).text};

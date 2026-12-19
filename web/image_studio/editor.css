@@ -1,0 +1,27 @@
+#machine{margin:12px 0;padding:14px 18px;background:#112735;color:#e6f2f6;border-radius:16px}
+#machine .mcBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+#machine .mcBar strong{font-size:16px;margin-right:auto}
+#machine :is(button,input,select){font-size:13px;padding:5px 9px;min-height:30px;border-radius:7px;background:#203e51;color:#e5f4fc;border:1px solid #416174}
+#machine button:disabled{opacity:.5}
+#machine button:not(:disabled):hover{border-color:#70dac3}
+#machine #machineSend{background:#80ecd4;color:#102b32;font-weight:bold}
+#machineAddress{width:72px}
+#machine .mcBody{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(295px,1fr);gap:16px;margin-top:10px}
+#machineRows,#machineInput{display:block;position:relative;margin:0;height:168px;min-height:0;width:100%;overflow:auto;background:#0a1b27;color:#ddf0f8;border:1px solid #2a485a;border-radius:8px;font:14px/27px Consolas,monospace;scrollbar-color:#426072 #0a1b27}
+#machineRows>div{height:27px;display:grid;grid-template-columns:20px 42px 56px 106px minmax(174px,1fr) 90px;min-width:500px;padding:0 8px}
+#machineRows span:nth-child(2),#machineRows span:nth-child(3){color:#93b0c5}
+#machineRows b{padding-left:4px;font-size:12px}
+#machineRows .pc-active{background:#294956;color:#ffdb81;box-shadow:inset 3px 0 #ffcb70}
+#machine #machineInput{height:285px;padding:0 12px;resize:vertical;caret-color:#80ecd4}
+#machineHint,#machineCycle{color:#8fe5d8}
+#machineHint.bad{color:#ff9a8f}
+#machine footer{font-size:12px;color:#a5c2d2;padding-top:6px}
+#machine footer span{display:block;font:13px/20px Consolas,monospace}
+@media(max-width:910px){#machine .mcBody{grid-template-columns:1fr}}
+
+#machineRows .branch-row{background:#7b1c30;color:white;box-shadow:inset 4px 0 #ff6174}
+#machineRows .branch-row span,#machineRows .branch-row b{color:#fff!important}
+#branchInfo{font-weight:700;color:#ff8896}
+#machine #nextBranch{color:#ffabb5;border-color:#ae4357}
+#stages .stage.branch-step{background:#841d32;border-color:#ff657c;--c:#ffbfc6!important}
+#stages .branch-step :is(strong,small,em,code,span){color:#fff}

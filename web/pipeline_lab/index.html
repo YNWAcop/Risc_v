@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RV32 · 五级流水线实验台</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="observations.css"><link rel="stylesheet" href="dialogs.css"></head>
+<body>
+<header class="masthead"><div class="wrap bar">
+  <div class="brand"><svg class="lab-logo" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect x=".5" y=".5" width="41" height="41" rx="10" fill="#183d40" stroke="#32615f"/><g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M8 24l13 7 13-7M8 19l13 7 13-7" fill="none" stroke="#78d6c3"/><path d="M8 15l13-7 13 7-13 7z" fill="#90f2d6" stroke="#90f2d6"/></g></svg>
+    <div><strong>RV32</strong> <span>Pipeline Lab</span><small>五级流水线实验台</small></div>
+  </div>
+  <div class="actions"><button id="io">串口与记录</button><button id="screen"><span aria-hidden="true">⛶</span> 全屏</button><button class="primary" id="connect">连接开发板</button></div>
+</div></header>
+<main class="wrap">
+<div id="notice" role="status" hidden></div>
+<div class="studio-layout">
+<nav class="picker" aria-label="实验选择">
+  <h2>课堂实验</h2>
+  <div class="presets" id="presets" aria-label="课堂演示快捷入口"></div>
+  <button id="configure" aria-haspopup="dialog" aria-controls="form"><span class="catalog-icon" aria-hidden="true">▦</span> 实验目录 <span aria-hidden="true">›</span></button>
+</nav>
+<section class="hero" aria-labelledby="title">
+<div class="title"><div class="run-heading"><div class="record-line"><span class="eyebrow" id="source"></span><span id="programSize"></span><button id="unpin" hidden title="取消固定指令"></button></div><h1 id="title"></h1></div>
+<div class="cycle" aria-label="当前回放周期"><span class="cycle-caption">时钟周期</span><div><b id="cycle">1</b><span class="cycle-sep">/</span><span id="total"></span></div></div></div>
+<div class="diagram"><div class="track"><div id="stages"></div><svg id="arcs" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg></div></div>
+<div class="explain"><strong id="event"></strong><span id="reason"></span><button id="nextEvent">下一事件 ↗</button></div>
+<div class="controls"><button id="reset" title="回到第一拍">↺</button><button id="prev" title="上一拍 ←">◀</button><button id="play">▶ 播放</button><button id="next" title="下一拍 →">▶</button><input id="seek" type="range" min="0" value="0" aria-label="选择周期"><select id="speed" aria-label="回放速度"><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+</section>
+</div>
+<section class="stats" id="stats" aria-label="整次运行统计"></section>
+<div class="grid"><section class="panel"><div class="head"><h2>时序观察</h2><div class="tabs"><button id="wave">信号波形</button><button id="matrix">指令时空图</button></div></div><div id="trace"></div><p id="scope" class="note"></p></section>
+<section class="panel"><div class="head"><h2>数据观察</h2><div class="tabs"><button id="imem">IMEM</button><button id="dmem">DMEM</button><button id="regs">寄存器</button></div></div><div id="memory"></div></section></div>
+<footer><span><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 逐拍　 ·　 点击阶段查看指令，点击时序图定位周期</span> <button id="help">演示说明</button></footer>
+</main>
+<dialog id="form" aria-labelledby="catalogTitle">
+  <form id="inputs">
+    <div class="catalog-head"><h2 id="catalogTitle">实验目录</h2><button type="button" class="close-menu" data-close aria-label="关闭实验目录">×</button></div>
+    <div id="groups" class="catalog-groups" role="group" aria-label="实验分类"></div>
+    <div class="catalog-scroll">
+      <div class="catalog-body">
+        <div class="experiment-list" id="experimentList" role="group" aria-label="选择实验"></div>
+        <section class="experiment-detail" aria-labelledby="experimentName">
+          <div class="experiment-meta" id="menuNumber"></div>
+          <h3 id="experimentName"></h3><p id="experimentHint"></p>
+          <div id="params"></div>
+          <div class="cycle-preview" id="cyclePreview" hidden>
+            <div class="cycle-preview-head"><b id="previewCycle"></b><div class="cycle-switch" role="group" aria-label="预览周期"><button type="button" data-offset="-1">前一拍</button><button type="button" data-offset="0">关键拍</button><button type="button" data-offset="1">后一拍</button></div></div>
+            <div class="stage-preview" id="previewStages" aria-live="polite"></div>
+          </div>
+          <div class="program-preview" id="programPreview">
+            <div class="program-head"><strong>指令预览</strong><span id="wordCount"></span></div>
+            <pre id="programLines" tabindex="0" aria-label="指令地址与反汇编"></pre>
+          </div>
+          <p id="inputError" role="status" hidden></p>
+        </section>
+      </div>
+    </div>
+    <div class="catalog-foot"><span id="formNote" role="status"></span><button type="submit" class="primary" id="run">运行模拟</button></div>
+  </form>
+</dialog>
+<dialog id="consoleBox"><h2>串口与记录</h2><p id="linkState"></p><p>使用 Edge 或 Chrome，关闭占用串口的终端。连接 PS 串口（115200，8N1），在 Vitis 启动原应用，等菜单出现后选择实验。若已在菜单等待，也可以直接运行。</p><textarea id="log" placeholder="串口文本会显示在这里，也可以粘贴完整的一次运行输出进行回放。"></textarea><div class="actions"><button id="parse">回放文本</button><button id="export">保存当前记录</button><button id="import">导入记录</button><input type="file" id="file" accept=".json,.txt,.log" hidden><button data-close>关闭</button></div><p id="ioError"></p></dialog>
+<dialog id="guide"><h2>课堂演示顺序</h2><p>① 选择「连续运算」，切换到指令时空图，观察不同指令同时占据五个阶段。</p><p>② 选择「加载暂停」，点“下一事件”定位 stall。单步看译码保持，以及下一拍执行级出现的气泡。</p><p>③ 选择「数据前递」，观察彩色回路。前递码 2 来自 MEM，1 来自 WB，0 表示无前递。选择「分支跳转」观察错误路径被清空。</p><p>④ 点击 DMEM 查看执行结束时的值。原程序只回传部分地址，未报告的值不可推断。时序图来自逐拍记录，不能替代示波器或 ILA。离线模式在浏览器模拟，连接开发板后请重新运行实验获取串口记录。</p><p>回放只移动观察位置，不会逐拍控制实体 CPU。断开串口不会停止板端程序。</p><button data-close>知道了</button></dialog>
+<script src="../shared/sim.js"></script><script src="protocol.js"></script><script src="wave.js"></script><script src="menu.js"></script><script src="app.js"></script></body></html>
