@@ -26,3 +26,9 @@ board/*/ps7_init.h
 board/serial/riscv_pipeline_2025.bit
 hw/serial_top/hw_2025_2/
 hw/panel64_top/project/
+
+hw/photo/vivado_proj/
+hw/photo/output/
+.photo-test/
+*.str
+

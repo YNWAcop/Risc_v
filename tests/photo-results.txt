@@ -1,0 +1,16 @@
+PASS N=          8 image=          0 dynamic=          0 cycles=      1977 branches=        72 misses=        63
+PASS N=          8 image=          0 dynamic=          1 cycles=      1924 branches=        72 misses=        11
+PASS N=         16 image=          0 dynamic=          0 cycles=      7785 branches=       272 misses=       255
+PASS N=         16 image=          0 dynamic=          1 cycles=      7548 branches=       272 misses=        19
+PASS N=         32 image=          0 dynamic=          0 cycles=     30921 branches=      1056 misses=      1023
+PASS N=         32 image=          0 dynamic=          1 cycles=     29932 branches=      1056 misses=        35
+PASS N=         64 image=          0 dynamic=          0 cycles=    123273 branches=      4160 misses=      4095
+PASS N=         64 image=          0 dynamic=          1 cycles=    119244 branches=      4160 misses=        67
+PASS N=          8 image=          1 dynamic=          0 cycles=      1977 branches=        72 misses=        63
+PASS N=          8 image=          1 dynamic=          1 cycles=      1924 branches=        72 misses=        11
+PASS N=         16 image=          1 dynamic=          0 cycles=      7785 branches=       272 misses=       255
+PASS N=         16 image=          1 dynamic=          1 cycles=      7548 branches=       272 misses=        19
+PASS N=         32 image=          1 dynamic=          0 cycles=     30921 branches=      1056 misses=      1023
+PASS N=         32 image=          1 dynamic=          1 cycles=     29932 branches=      1056 misses=        35
+PASS N=         64 image=          1 dynamic=          0 cycles=    123273 branches=      4160 misses=      4095
+PASS N=         64 image=          1 dynamic=          1 cycles=    119244 branches=      4160 misses=        67

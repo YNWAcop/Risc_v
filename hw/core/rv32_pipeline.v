@@ -168,6 +168,10 @@ module rv32_pipeline(
 (* mark_debug = "true" *) wire [1:0]  dbg_fwd_b = forward_b;
 (* mark_debug = "true" *) wire [31:0] dbg_alu   = alu_result;
 (* mark_debug = "true" *) wire [31:0] dbg_x12   = result_x12;
+ // [7:6] pre-update BHT, [5] stall, [4] redirect, [3] direction miss,
+ // [2] taken, [1] predicted taken in ID, [0] resolved conditional branch.
+ (* mark_debug = "true" *) wire [7:0] dbg_predict =
+   {history, stall, redirect, wrong_direction, taken && resolved, d_predicted && resolved, resolved};
  // Each trace entry records the stage occupancy before the active clock edge.
  reg [63:0] trace_ram [0:31];
  reg [5:0] trace_used;

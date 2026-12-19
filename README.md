@@ -1,59 +1,45 @@
-# RV32 五级流水线处理器与实景图像处理平台（A+B+C 唯一单模式融合版）
+# 单核 RV32 照片卷积实验台
 
-基于 **Digilent Zybo Z7-10（`xc7z010clg400-1`）** 的 PS+PL 软硬件协同 RISC-V 系统。**只需唯一一套 Bitstream、唯一一套 ARM ELF 与一次烧录**，即可在同一块开发板、同一根 USB 串口上同时使用全部 A+B+C 功能，**无需切换模式或重新烧录**。
+本分支以照片卷积为主线。一个 AXI GPIO 从设备（0x41200000，两个 32 位通道分别用于命令和回读）、一个 photo_0、一个 rv32_pipeline 实例。板载按键和网页操作共享这一个核和同一套 ILA。PS UART1 仍负责电脑串口。旧版双核源文件作为历史参考保留，未加入 hw/photo 的 BD。不要使用旧版 board/unified、旧 HTML 或旧版演示步骤。
 
-| 功能项 | 唯一统一模式（Unified A+B+C） | 实现模块 |
+## Zybo Z7-10 快速操作
+
+1. 断电确认 JP5 选 JTAG、JP6 选 USB，SW3..0 设 0000，用数据线接 J12 PROG UART，开电源。关闭其他串口程序并断开 Hardware Manager 的旧连接。
+2. 在本目录双击 Run-Board.cmd，按任意键。看到 PHOTO_SINGLE_CORE_RUNNING=OK 后退出下载窗口。脚本使用 Vitis 2025.2 的 XSCT 和 board/photo 目录中配套的 BIT、XSA、PS 初始化脚本、ELF。只进行临时 JTAG 下载，断电后重做。
+3. 双击 Run-Web.cmd，保持黑色窗口运行。在浏览器打开 http://127.0.0.1:8765/ 。需要 Python 3.10 和 pyserial。缺失时用 python -m pip install pyserial。只能接一块匹配 0403:6010 的板子。若提示端口占用，关闭原 bridge.py 和串口助手。无板可执行 Run-Web.cmd --preview 试用导入和编译，不能导出假结果。
+4. 导入 JPG、PNG、WebP 或使用猫咪示例。照片居中裁正方形，在浏览器转成 64×64 灰度，PS 按程序的边长用像素中心采样，边缘补零。照片只经本机服务发送给板端。右侧程序可直接编辑，第一行 .equ N, 32 改为 .equ N, 64，第二行 .equ LIMIT, 48 为阈值（建议 0～2040）。点“编译并发送到开发板”。等待显示已回读 4096 像素，再导出 64×64 的灰度 PNG。预览尺寸和最终回读分开显示。
+5. 保持同图、同程序，只切换静态顺序取指与动态 BHT + BTB，分别运行一次，比较两次输出和误判。板端末 32 拍红色表示预测失败。每次加载清空预测器学习状态。
+6. “查看机器码”会列出全部指令，可以复制后覆盖编辑区再运行。“恢复示例”还原模板。图片发送期间及结果回传期间请等界面刷新后再操作按键。
+
+## 手动控制
+
+在网页选“手动控制”，选择汇编初始边长 8、16、32、64 之一，点击下发。停在蓝色调试页，BTN0 运行或重跑、BTN1 暂停、BTN2 单步、BTN3 按 SW1:0 进入下表页面。连续运行仅几毫秒，观察单步请在开始前按 BTN2。普通灯从 LD3 至 LD0 为改向、停顿、前递、完成，红色表示输出地址异常或超时。
+
+| SW1:0 | 页面 | 如何操作 |
 |---|---|---|
-| 五级流水线 | ✅ 支持（唯一核心 `hw/core/rv32_pipeline.v`） | IF/ID/EX/MEM/WB + 前送/停顿/冲刷 |
-| 基础汇编指令与在线汇编编程 | ✅ 支持（任意 64 条 RV32I + 标签/`.equ`/`.image`） | `fpga_top_dynamic_0` (`0x42C00000`) |
-| 动态分支预测对比 | ✅ 支持（IF 级 64 项 BHT+BTB，1319→1258 拍，误判 63→2） | `rv32_pipeline.v` + 菜单 `17/18` |
-| Vivado ILA 硬件抓波 | ✅ 已内置（配套 `board/unified/debug_nets.ltx`） | `u_ila_0` (1024 深度) |
-| 外设按键单步与现场绘图/回读 | ✅ 支持（实体 `BTN0~3`、`SW0~3` 随时直接操控） | `panel_0` (`0x41200000`) |
-| LED / RGB 六色状态显示 | ✅ 支持（`LD0~3` 事件/档位 + `LD6` 六色灯） | `hw/panel64_top/pins.xdc` |
-| 64×64 四档分辨率图片处理 | ✅ 支持（`BTN2` 切换 `8/16/32/64` + 4 档代码优化） | `panel_0` 双缓冲 + `bridge.py` |
-| 本地宠物/实景采样与 PNG 导出 | ✅ 支持（8×8 采样入板 & 64×64 实景边缘检测） | `web/shared/pet.js` + `photo.js` |
+| 00 | 调试 | BTN3 重新装载并停住 |
+| 01 | 紫色手绘 | BTN2 清空，SW3..0 定义 4 个黑白像素，BTN0 写入并前进，BTN1 后退，BTN3 保存返回，BTN0 运行 |
+| 10 | 青色回读 | 运行完成后查看每组 4 个输出像素，BTN0 下一组，BTN1 上一组，BTN2 回起点，BTN3 返回 |
+| 11 | 黄色配置 | 进入时 SW3:2 依次 00/01/10/11 选 8/16/32/64，BTN2 轮换，BTN0 装载返回，再按 BTN0 运行 |
 
----
+配置页从上传照片重新采样，会覆盖当前手绘。手动模式只改首条指令的 N 立即数，保留其余程序；网页显示本次板端边长。切回汇编控制请重新下发。手绘只保留当前尺寸。拨码原来的循环优化选择已改为选择分辨率。
 
-## 一键启动（唯一流程，无需打开 Vivado / Vitis）
+## 计算与信号
 
-1. 确认开发板跳线 `JP5 = JTAG`、`JP6 = USB`，单根 Micro-USB 线接 **`J12 (PROG UART)`**，上电（`SW4 = ON`）。
-2. 双击根目录 **[Run-Board.cmd](Run-Board.cmd)**：一次性烧录唯一融合位流 `board/unified/riscv_unified.bit`（时序闭合 **`WNS = +1.650 ns`**）与统一固件 `board/unified/riscv_unified.elf`。
-3. 双击根目录 **[Run-Web.cmd](Run-Web.cmd)**：启动统一串口桥 `board/unified/bridge.py`，自动打开 **`http://127.0.0.1:8765/`**：
-   - `http://127.0.0.1:8765/`：主工作台（C 组 64×64 实景边缘检测 + 实体按键同步，内嵌 A+B 实验室）
-   - `http://127.0.0.1:8765/image`：全屏打开 A+B 融合实验台（动态分支预测 + 在线汇编器 + 宠物采样，点“连接开发板”自动共享同一串口！）
-   - `http://127.0.0.1:8765/lab`：基础 17 项五级流水线教学实验台
+完整的 38 条程序见 web/photo/kernel.s。第一条必须编码为 addi x12,x0,N，汇编模式 N 为 8～64 的整数，允许其他非预设尺寸。IMEM 最多 64 条。照片专用存储接口读取使用 LBU，输入地址 0，行距 66，首像素地址 67。用中间像素乘 8 减八邻域之和，绝对值大于 LIMIT 写 255，否则写 0。SB 必须从 0x2000 开始连续输出 N² 个字节，x12 最终保持 N。界面检查写入计数和状态。无效程序最长运行 200 万拍。此数据接口不提供旧版通用 LW/SW 菜单。
 
-> 完整现场演示流程与答辩讲稿请看：**[docs/完整演示流程.md](docs/完整演示流程.md)**；底层硬件与协议架构请看：**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
+Vivado 2025.2 打开 Hardware Manager → Open Target → Auto Connect。选 xc7z010_1，Probes file 指定 board/photo/debug_nets.ltx，Refresh Device。不要再次 Program Device。打开 hw_ila_1，以 dbg_valid == 10（Hex）触发取指，或 dbg_predict == XXXX1XXX（二进制）触发误判。采样深度 1024，触发点建议 128。先 Run Trigger 再网页运行。dbg_predict[7:6] 为更新前计数器，[5] 停顿，[4] 重定向，[3] 方向误判，[2] 实际跳，[1] ID 预测跳，[0] 条件分支已判定。仅在 bit0 为 1 时解释该分支的方向。静态模式忽略学习结果。ILA 的单次窗口只能展示局部，整图看计数器。
 
----
+## 复测
 
-## 工程目录结构
+- Vivado 2025.2 生成的实现时序 WNS +0.717 ns，WHS +0.007 ns。沿用板卡 PS 预设，生成时有 DDR DQS 负走线延迟警告，ARM 固件和栈使用 OCM，图片数据位于 PL。未验证实板。
+- PowerShell 运行 ./tests/photo.ps1（需要 Node、Vivado），另运行 python tests/photo_protocol.py。XSim 逐像素测试结果见 tests/photo-results.txt。image=1 是用浏览器从仓库中 chelsea.png 采样的真实照片。tests/cat64-rtl.hex 是仿真输出，每行一像素。以下为仿真，串口传输时间不计入 CPU 周期。
 
-```text
-Risc_v/
-├── Run-Board.cmd                 # 唯一 JTAG 烧录脚本（一次烧录，A+B+C 全就绪）
-├── Run-Web.cmd                   # 唯一本地串口桥与网页服务启动脚本 (127.0.0.1:8765)
-├── RV32-Unified.html             # 便携离线/在线主入口（64×64 面板 + 内嵌 RV32-Image）
-├── RV32-Image.html               # 便携入口（A+B 融合：分支预测 + 汇编器 + 宠物采样）
-├── RV32-Lab.html                 # 便携入口（基础 17 项五级流水线教学实验台）
-├── board/unified/                # 唯一完整上板交付包
-│   ├── riscv_unified.bit         # 统一融合位流 (WNS +1.650ns, 含 ILA)
-│   ├── riscv_unified.elf         # 统一融合 ARM 固件 (菜单 0..18 + 64×64 协议)
-│   ├── riscv_unified.xsa         # 配套硬件平台文件
-│   ├── debug_nets.ltx            # Vivado ILA 硬件抓波探针
-│   ├── ps7_init.tcl / run.tcl    # XSCT 初始化与烧录脚本
-│   ├── timing_summary.rpt        # Vivado 2025.2 时序闭合报告
-│   ├── bridge.py / Live.html     # 统一串口桥接服务与主页面
-├── hw/                           # 硬件 RTL、唯一 BD 脚本与仿真
-│   ├── core/rv32_pipeline.v      # 统一五级流水线核心（含 64 项 BHT/BTB 分支预测）
-│   ├── unified/                  # 唯一单模式 Vivado 2025.2 工程与构建脚本
-│   ├── serial_top/               # A+B 动态加载顶层 RTL 与 ILA 约束
-│   ├── panel64_top/              # C 组 64×64 外设面板 RTL 与 Zybo 引脚约束
-│   ├── shared/preset.tcl         # Zynq-7010 PS7 硬件预设
-│   └── sim/                      # XSim 仿真（tb_predict.sv / tb64.sv / run_sim.cmd）
-├── sw/unified_app/               # 统一 ARM 固件源码 (main.c + build_elf.ps1)
-├── web/                          # 共享引擎 (shared/{sim,pixels,pet}.js) 与三套前端源码
-├── tests/                        # 一键全链路验证 (powershell -File tests/run_all.ps1)
-└── docs/                         # 完整演示流程、架构契约与实板证据
-```
+| 边长 | 分支数 | 静态周期 / 误判 | 动态周期 / 误判 |
+|---|---:|---:|---:|
+| 8 | 72 | 1977 / 63 | 1924 / 11 |
+| 16 | 272 | 7785 / 255 | 7548 / 19 |
+| 32 | 1056 | 30921 / 1023 | 29932 / 35 |
+| 64 | 4160 | 123273 / 4095 | 119244 / 67 |
+
+重建请在无空格英文路径下用 Vivado Tcl Console 执行 source {完整路径/hw/photo/build_hardware.tcl}。将 hw/photo/output 中的 BIT、LTX、XSA、ps7_init.tcl 一起复制进 board/photo。运行 sw/photo/build.cmd 生成 ARM ELF。原来的 PS 控制程序、启动协议与本版不兼容。

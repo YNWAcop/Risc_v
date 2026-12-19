@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0board\unified"
+cd /d "%~dp0board\photo"
 set "XSCT=F:\FPGA\Downloads\2025.2\Vitis\bin\xsct.bat"
 if not exist "%XSCT%" set "XSCT=D:\vivado\2025.2\Vitis\bin\xsct.bat"
 if not exist "%XSCT%" for %%I in (xsct.bat) do if not "%%~$PATH:I"=="" set "XSCT=%%~$PATH:I"
@@ -10,7 +10,7 @@ if not exist "%XSCT%" (
   pause
   exit /b 1
 )
-echo [RV32 Unified A+B+C] Using %XSCT%
+echo [Single RV32 Photo] Using %XSCT%
 echo Single JTAG download to Zybo Z7-10 (no Flash write).
 echo Close other JTAG/serial tools first. Press Ctrl+C to cancel.
 pause
@@ -20,5 +20,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo [OK] Unified A+B+C board ready! Run Run-Web.cmd to launch web studio.
+echo [OK] Single RV32 Photo board ready! Run Run-Web.cmd to launch web studio.
 pause
+
