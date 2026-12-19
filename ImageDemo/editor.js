@@ -88,7 +88,7 @@ const machine = (() => {
       row.lastChild.append(badge);
       active.push(row);
     });
-    $('machineCycle').textContent='第 '+n+' 拍 · '+(index==null?'空拍':'I'+(index+1));
+    $('machineCycle').textContent='第 '+frame.cycle+' 拍 · '+(index==null?'空拍':'I'+(index+1));
     $('branchInfo').textContent=branchStep(frame,1)||branchStep(frame,0)||'';
     if(rows[index]){
       rows[index].classList.add('pc-active');

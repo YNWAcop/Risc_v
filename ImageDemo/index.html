@@ -28,7 +28,8 @@
 <p>中心像素 × 4 − 上 − 下 − 左 − 右。正值点亮，外圈固定为黑色。</p>
 <button class="primary" id="runPic">离线描边</button> <button id="restorePic">还原爱心</button>
 <p id="picResult" aria-live="polite"></p>
-<p>循环 64 次 · BNE 前 63 次跳转，最后一次退出。顺序取指命中 1/64。<br>理论对照：二位计数器从弱不跳开始，目标可用时命中 62/64（软件推演）。</p>
+<label>描边与编程模式 <select id="predictMode"><option value="dynamic">动态 · BHT + BTB</option><option value="static">静态 · 顺序取指</option><option value="legacy">旧固件 · 菜单 1</option></select></label>
+<p id="bpReport"></p>
 </article>
 <details><summary>展开当前程序 · 十六进制 / 十进制 / RV32I 汇编 / 用途</summary><pre id="picListing"></pre></details>
 </section>

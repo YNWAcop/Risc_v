@@ -14,6 +14,7 @@
 #define DONE 0x0f
 
 static XUartLite uart;
+static u8 run_command;
 
 static void send_byte(u8 byte)
 {
@@ -111,7 +112,7 @@ static int load_and_run(const u32 *program, unsigned int count)
         printf("PL rejected LOAD.\r\n");
         return -1;
     }
-    send_byte(CMD_RUN);
+    send_byte(run_command);
     if (receive_byte() != DONE) {
         printf("PL rejected RUN.\r\n");
         return -1;
@@ -129,7 +130,7 @@ static int read_dmem(unsigned int byte_address, u32 *result)
     return 0;
 }
 
-static void print_trace(void)
+static void print_trace(u32 cycles)
 {
     unsigned int count, sample, byte_index;
     u64 entries[32];
@@ -146,11 +147,15 @@ static void print_trace(void)
         for (byte_index = 0; byte_index < 8; ++byte_index)
             entries[sample] |= (u64)receive_byte() << (8 * byte_index);
     }
+    if (run_command != CMD_RUN)
+        printf("Trace offset = %lu\r\n", (unsigned long)(cycles - count));
     printf("First %u CPU cycles (stage values are zero-based instruction indexes):\r\n", count);
     printf("cycle | IF ID EX MEM WB | stall fwdA fwdB jump\r\n");
     for (sample = 0; sample < count; ++sample) {
         u64 entry = entries[sample];
         unsigned int valid, stage, index[5];
+        if (run_command != CMD_RUN)
+            printf("BP %u %u\r\n", sample + 1, (unsigned int)((entry >> 41) & 15));
         valid = (unsigned int)((entry >> 30) & 31);
         for (stage = 0; stage < 5; ++stage)
             index[stage] = (unsigned int)((entry >> (6 * stage)) & 63);
@@ -203,7 +208,16 @@ static void show_results(int has_expected_x12, u32 expected_x12,
         stats[index] = receive_word();
     for (index = 0; index < 5; ++index)
         printf("%s = %lu\r\n", names[index], (unsigned long)stats[index]);
-    print_trace();
+    if (run_command != CMD_RUN) {
+        u32 counts[3];
+        for (index = 0; index < 3; ++index) {
+            send_byte((u8)(0x52 + index));
+            counts[index] = receive_word();
+        }
+        printf("Predictor %u %lu %lu %lu\r\n", run_command == 0x21,
+               (unsigned long)counts[0], (unsigned long)counts[1], (unsigned long)counts[2]);
+    }
+    print_trace(stats[0]);
 }
 
 static int read_operands(long choice, long *first, long *second)
@@ -405,6 +419,7 @@ static void menu(void)
     print_operation_choices();
     printf("14 Run two selected operations (2..13) in one program\r\n");
     printf("15 Load-use stall  16 Forwarding and memory\r\n");
+    printf("17 Dynamic / 18 Static: raw program + predictor telemetry v2\r\n");
     printf("Select a number:\r\n");
 }
 
@@ -428,6 +443,11 @@ int main(void)
         menu();
         if (scanf("%ld", &choice) != 1) return 1;
         if (choice == 0) return 0;
+        run_command = CMD_RUN;
+        if (choice == 17 || choice == 18) {
+            run_command = choice == 17 ? 0x21 : 0x22;
+            choice = 1;
+        }
         if (prepare_program(choice, program, &count, &has_expected_x12,
                             &expected_x12, &memory_address,
                             &expected_memory) != 0) {
@@ -452,6 +472,21 @@ int main(void)
         }
         if (choice == 1) {
             long address;
+            // Packed row ABI: x12 = 0x5200 + side, one output word per row.
+            if (run_command != CMD_RUN) {
+                u32 tag;
+                send_byte(CMD_GET_RESULT);
+                tag = receive_word();
+                if (tag >= 0x5204 && tag <= 0x5210) {
+                    unsigned int row;
+                    for (row = 0; row < (tag & 255); ++row) {
+                        unsigned int addr = 128 + 4 * row;
+                        u32 word;
+                        if (read_dmem(addr, &word) != 0) break;
+                        printf("DMEM[0x%02X] = %lu\r\n", addr, (unsigned long)word);
+                    }
+                }
+            }
             printf("Optional DMEM byte address to inspect (0..252, multiple of 4; -1 skip):\r\n");
             if (scanf("%ld", &address) != 1) return 1;
             if (address >= 0 && address <= 252 && address % 4 == 0) {

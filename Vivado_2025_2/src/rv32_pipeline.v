@@ -5,6 +5,8 @@
 module rv32_pipeline(
  input clk, reset, run,
  input [31:0] program_bytes,
+ input predict_enable, trace_tail,
+ output reg [31:0] branches, misses, taken_count,
  output reg [31:0] pc,
  input [31:0] instruction,
  output [31:0] data_address, store_data,
@@ -97,8 +99,23 @@ module rv32_pipeline(
    6:taken=(ba<bb);7:taken=(ba>=bb);default:taken=0;
   endcase
  end
- assign redirect=run && d_valid && !stall && (jal || jalr || (branch && taken));
+ // The 64 aligned instruction slots map one-to-one to predictor entries.
+ // A new run invalidates all slots; a cold counter starts weakly not taken.
+ reg [63:0] learned;
+ reg [1:0] bht[0:63];
+ reg [31:0] btb[0:63];
+ reg d_predicted;
+ reg [31:0] d_next;
+ wire [5:0] fi=pc[7:2], di=d_pc[7:2];
+ wire predicted=fetch_valid && predict_enable && learned[fi] && bht[fi][1];
+ wire [31:0] next_fetch=predicted ? btb[fi] : pc+4;
+ wire [1:0] history=learned[di] ? bht[di] : 2'b01;
+ wire resolved=run && !done && d_valid && branch && !stall;
+ wire wrong_direction=resolved && (d_predicted!=taken);
  wire [31:0] target=jalr?((ba+imm)&32'hfffffffe):(d_pc+imm);
+ wire [31:0] correct_next=(branch && !taken) ? d_pc+4 : target;
+ assign redirect=run && !done && d_valid && !stall &&
+                 (jal || jalr || (branch && d_next!=correct_next));
  // Forwarding priority: newest value in M, then W, then captured ID value.
  wire [1:0] forward_a=(m_valid && m_rw && !m_load && m_rd!=0 && m_rd==e_rs1)?2:
                           (w_valid && w_rw && w_rd!=0 && w_rd==e_rs1)?1:0;
@@ -155,14 +172,18 @@ module rv32_pipeline(
  reg [63:0] trace_ram [0:31];
  reg [5:0] trace_used;
  assign trace_count = trace_used;
- assign trace_data = trace_ram[trace_read_addr];
+ wire [4:0] trace_base=(trace_tail && trace_used==32) ? cycle_count[4:0] : 0;
+ wire [4:0] trace_index=trace_base+trace_read_addr;
+ assign trace_data = trace_ram[trace_index];
  wire [63:0] trace_entry = {
-  23'b0, forward_b, forward_a, redirect, stall, dbg_valid,
+  19'b0, taken && resolved, resolved, d_predicted && d_valid, predicted, forward_b, forward_a, redirect, stall, dbg_valid,
   dbg_wb, dbg_mem, dbg_ex, dbg_id, dbg_if
  };
  integer i;
  always @(posedge clk or posedge reset) begin
   if(reset) begin
+   learned<=0;d_predicted<=0;d_next<=0;
+   branches<=0;misses<=0;taken_count<=0;
    pc<=0;done<=0;d_valid<=0;e_valid<=0;m_valid<=0;w_valid<=0;
    d_pc<=0;d_instr<=0;e_pc<=0;e_a<=0;e_b<=0;e_imm<=0;
    e_rs1<=0;e_rs2<=0;e_rd<=0;e_rw<=0;e_load<=0;e_store<=0;
@@ -178,10 +199,13 @@ module rv32_pipeline(
    if(e_valid) forward_count<=forward_count+(forward_a!=0)+(forward_b!=0);
    if(redirect) redirect_count<=redirect_count+1;
    if(w_valid) retired_count<=retired_count+1;
-   if(trace_used<32) begin
-    trace_ram[trace_used[4:0]]<=trace_entry;
-    trace_used<=trace_used+1;
+   if(resolved) begin
+    branches<=branches+1;
+    if(wrong_direction) misses<=misses+1;
+    if(taken) taken_count<=taken_count+1;
+    learned[di]<=1;
    end
+   if(trace_used<32) trace_used<=trace_used+1;
    if(w_valid && w_rw && w_rd!=0) rf[w_rd]<=w_result;
    w_valid<=m_valid;w_pc<=m_pc;w_rd<=m_rd;w_rw<=m_rw;
    w_result<=m_load?load_value:m_result;
@@ -193,13 +217,26 @@ module rv32_pipeline(
     e_rd<=rd;e_rw<=rw;e_load<=ld;e_store<=st;e_as_pc<=as_pc;e_as_zero<=as_zero;
     e_bs_imm<=bs_imm;e_link<=link;e_op<=op;e_f3<=f3;
    end
-   if(redirect) begin pc<=target;d_valid<=0;end
+   if(redirect) begin pc<=correct_next;d_valid<=0;end
    else if(!stall) begin
     d_valid<=fetch_valid;
-    if(fetch_valid) begin d_instr<=instruction;d_pc<=pc;pc<=pc+4;end
+    if(fetch_valid) begin
+     d_instr<=instruction; d_pc<=pc; pc<=next_fetch;
+     d_next<=next_fetch; d_predicted<=predicted;
+    end
    end
    // Out-of-range fetch is reversible: an older ID branch may redirect back.
    if(!fetch_valid && !d_valid && !e_valid && !m_valid && !w_valid) done<=1;
   end
+ end
+ // Unreset arrays infer distributed memory. Only valid slots can be read.
+ always @(posedge clk) begin
+  if(!reset && resolved) begin
+   btb[di]<=target;
+   if(taken) bht[di]<=history==3 ? 2'd3 : history+1'b1;
+   else bht[di]<=history==0 ? 2'd0 : history-1'b1;
+  end
+  if(!reset && run && !done && (trace_tail || trace_used<32))
+   trace_ram[cycle_count[4:0]]<=trace_entry;
  end
 endmodule

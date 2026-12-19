@@ -89,6 +89,8 @@ module fpga_top_dynamic (
     reg [5:0] peek_word_addr;
     wire [31:0] peek_word_data;
     wire [31:0] cycles, stalls, forwards, redirects, retired;
+    reg predict_enable, trace_tail;
+    wire [31:0] branches,misses,taken_count;
     wire [5:0] trace_count;
     reg [4:0] trace_read_addr;
     wire [63:0] trace_data;
@@ -125,6 +127,8 @@ module fpga_top_dynamic (
             trace_read_addr <= 0;
             trace_byte_index <= 0;
             stats_index <= 0;
+            predict_enable <= 0;
+            trace_tail <= 0;
             stats_mode <= 0;
         end else begin
             // 默认值
@@ -164,7 +168,9 @@ module fpga_top_dynamic (
                                 byte_index <= 2'b0;
                                 cpu_reset <= 1'b1;  // 加载新代码前复位 CPU
                             end
-                            CMD_RUN: begin
+                            CMD_RUN, 8'h21, 8'h22: begin
+                                predict_enable <= rx_data == 8'h21;
+                                trace_tail <= rx_data != CMD_RUN;
                                 program_finished <= 1'b0;
                                 state <= STATE_RUN;
                                 cpu_reset <= 1'b0;  // 释放 CPU 复位
@@ -179,6 +185,16 @@ module fpga_top_dynamic (
                             CMD_READ_DMEM: begin
                                 stats_mode <= 1'b0;
                                 state <= STATE_DMEM_ADDR;
+                            end
+                            8'h52, 8'h53, 8'h54: begin
+                                stats_mode <= 0;
+                                result_byte_idx <= 0;
+                                case(rx_data)
+                                    8'h52: reply_word <= branches;
+                                    8'h53: reply_word <= misses;
+                                    default: reply_word <= taken_count;
+                                endcase
+                                state <= STATE_GET_RESULT;
                             end
                             CMD_GET_STATS: begin
                                 stats_mode <= 1'b1;
@@ -393,7 +409,9 @@ module fpga_top_dynamic (
         .peek_word_data(peek_word_data),
         .cycles(cycles), .stalls(stalls), .forwards(forwards),
         .redirects(redirects), .retired(retired),
-        .trace_read_addr(trace_read_addr), .trace_count(trace_count),
+        .predict_enable(predict_enable),.trace_tail(trace_tail),
+  .branches(branches),.misses(misses),.taken_count(taken_count),
+  .trace_read_addr(trace_read_addr), .trace_count(trace_count),
         .trace_data(trace_data)
     );
 
@@ -540,7 +558,8 @@ endmodule
 //=============================================================================
 
 module top_dynamic (
- input clk,reset,run,
+ input clk,reset,run, predict_enable,trace_tail,
+ output [31:0] branches,misses,taken_count,
  input [31:0] program_bytes,
  output [31:0] PC,Instr,
  output MemWrite,PCSrc,
@@ -565,6 +584,8 @@ module top_dynamic (
   .stall(stall),.redirect(PCSrc),
   .cycle_count(cycles),.stall_count(stalls),.forward_count(forwards),
   .redirect_count(redirects),.retired_count(retired),
+  .predict_enable(predict_enable),.trace_tail(trace_tail),
+  .branches(branches),.misses(misses),.taken_count(taken_count),
   .trace_read_addr(trace_read_addr),.trace_count(trace_count),.trace_data(trace_data));
  imem_dynamic imem(.clk(clk),.a(PC),.rd(Instr),.we(imem_we),.waddr(imem_waddr),.wdata(imem_wdata));
  dmem dmem(

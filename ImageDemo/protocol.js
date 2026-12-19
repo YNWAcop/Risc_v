@@ -52,7 +52,23 @@
       frames.push({cycle:+m[1],stages,stall:+m[3],fwdA:+m[4],fwdB:+m[5],jump:+m[6]});
     }
     if (frames.length !== +length[1]) fail('轨迹不完整，应有 '+length[1]+' 个周期，收到 '+frames.length+' 个');
-    return {words, frames, stats, memory, x12:uint(result[1]), expected:result[2] == null ? null : uint(result[2])};
+    const bp=/Predictor ([01]) (\d+) (\d+) (\d+)/.exec(data);
+    let predictor;
+    const offset=Number(/Trace offset = (\d+)/.exec(data)?.[1]||0);
+    if(bp){
+      const [,enabled,branches,misses,taken]=bp.map(Number);
+      const flags=[...data.matchAll(/^BP (\d+) (\d+)$/gm)];
+      if(flags.length!==frames.length || offset+frames.length!==stats.cycles ||
+         misses>branches || taken>branches) fail('预测统计或轨迹长度错误');
+      predictor={enabled:!!enabled,branches,misses,taken};
+      frames.forEach((frame,i)=>{
+        if(+flags[i][1]!==i+1) fail('预测轨迹不连续');
+        const bits=uint(flags[i][2],15);
+        Object.assign(frame,{cycle:offset+i+1,predicted:!!(bits&1),idPredicted:!!(bits&2),
+          resolved:!!(bits&4),actual:!!(bits&8)});
+      });
+    }
+    return {predictor,offset,words, frames, stats, memory, x12:uint(result[1]), expected:result[2] == null ? null : uint(result[2])};
   }
 
   // One decimal line per firmware prompt. Waiting prevents UART FIFO overrun,
@@ -192,7 +208,7 @@
       return new Promise((resolve,reject)=>{
         const j=this.job={c,steps,resolve,reject,lines:[],loaded:false,readAddress:c===1?Number(args.address??-1):-1};
         this.arm(j);
-        this.send(j,c);
+        this.send(j,c===1 && args.extended ? (args.predict?17:18) : c);
       });
     }
   }

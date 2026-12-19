@@ -27,9 +27,10 @@ function seek(n,manual=true){if(manual)stop();cycle=Math.max(0,Math.min(data.fra
 function play(){if(timer)return stop();if(cycle===data.frames.length-1)seek(0);$('machinePlay').textContent='暂停';$('play').textContent='Ⅱ 暂停';timer=setInterval(()=>{seek(cycle+1,false);if(cycle===data.frames.length-1)stop()},1000/+$('speed').value)}
 function branchStep(f,k){
  if(k>1 || f.stages[k]==null || (data.words[f.stages[k]]&127)!==99)return '';
- if(k===0)return 'IF 预测不跳';
+ if(!data.predictor)return '旧记录 · 预测未采集';
+ if(k===0)return f.predicted?'IF 预测跳转':'IF 预测不跳';
  if(f.stall)return 'ID 等待操作数';
- return f.jump?'ID 预测失败 · 跳转':'ID 预测命中 · 顺序执行';
+ return (f.idPredicted===f.actual?'ID 命中':'ID 失误')+(f.actual?' · 跳转':' · 顺序执行');
 }
 function event(f){return f.stall||f.jump||f.stages[2]!=null&&(f.fwdA||f.fwdB)}
 function explain(f){
@@ -43,7 +44,7 @@ function explain(f){
  const step=branchStep(f,1)||branchStep(f,0);
  if(step){
    if(!f.stall && !f.jump || branchStep(f,1)) title=step;
-   why.unshift('静态预测：默认顺序取指');
+   why.unshift(data.predictor?.enabled?'动态预测 · BHT + BTB':data.predictor?'静态顺序取指':'预测未采集');
  }
  $('event').style.color=step?'#ff6868':'';
  if(f.write)why.push('本拍写入 DMEM['+hex(f.write.address,2)+'] = '+f.write.value);
@@ -64,7 +65,7 @@ let previous=-1,previousData;
 function render(){
  const f=data.frames[cycle],n=data.frames.length;
  machine.follow(f,cycle+1);
- $('cycle').textContent=cycle+1;$('total').textContent=n;$('seek').max=n-1;$('seek').value=cycle;
+ $('cycle').textContent=f.cycle;$('total').textContent=data.stats.cycles;$('seek').max=n-1;$('seek').value=cycle;
  $('seek').setAttribute('aria-valuetext', '第 ' + (cycle + 1) + ' 拍，共 ' + n + ' 拍');
  $('prev').disabled=!cycle;$('next').disabled=cycle===n-1;
  const moving=previousData===data&&cycle===previous+1,prior=data.frames[previous];previous=cycle;previousData=data;
@@ -103,8 +104,8 @@ function render(){
    $(id).setAttribute('aria-pressed', String(active));
  }
  const base=Math.floor(cycle/32)*32;
- drawTrace($('trace'),{frames:data.frames.slice(base,base+32),labels,cycle:cycle-base,mode,onSeek:i=>seek(base+i),offset:base});
- $('scope').textContent=(n>32?'当前窗口从总第 '+(base+1)+' 拍开始。':'')+''+(data.stats.cycles>n?' 本次共 '+data.stats.cycles+' 拍，仅回传前 '+n+' 拍。':'');
+ drawTrace($('trace'),{frames:data.frames.slice(base,base+32),labels,cycle:cycle-base,mode,onSeek:i=>seek(base+i),offset:base+(data.offset||0)});
+ $('scope').textContent=(n>32?'当前窗口从总第 '+(base+1)+' 拍开始。':'')+''+(data.stats.cycles>n?' 本次共 '+data.stats.cycles+' 拍，仅回传第 '+((data.offset||0)+1)+' 拍起的 '+n+' 拍。':'');
  memory(f);
 }
 function memory(f){
@@ -132,13 +133,25 @@ function show(r,c,src,start=0,args){
  labels=r.words.map(w=>Sim.decode(w));$('title').textContent=names[c]||'导入的实验';$('source').textContent=src;$('source').classList.toggle('measured',src.startsWith('开发板串口'));$('programSize').textContent=r.words.length+' 条指令';
  const s=r.stats,ok=r.expected==null?'':r.expected===r.x12?'ok':'bad';
  $('stats').innerHTML=[['总周期',s.cycles],['完成指令',s.retired],['暂停拍数',s.stalls],['前递操作数',s.forwarded],['跳转次数',s.redirects],['最终 x12'+(ok?' · 预期 '+r.expected:''),r.x12+(ok==='ok'?' ✓':ok?' ✗':'')]].map(([k,v],i)=>'<div><small>'+k+'</small><b class="'+(i===5?ok:'')+'">'+v+'</b></div>').join('');
+ const bp=r.predictor;
+ $('bpReport').textContent=bp
+   ? (bp.enabled?'动态预测':'静态顺序')+' · 条件分支 '+bp.branches+' · 实际跳转 '+bp.taken+
+     ' · 命中 '+(bp.branches-bp.misses)+' · 失误 '+bp.misses+
+     (bp.branches?' · '+((1-bp.misses/bp.branches)*100).toFixed(2)+'%':'')
+   : '旧固件或历史记录 · 未采集预测信息';
  notice();status();seek(start);$('memory').scrollTop=0;
 }
 async function run(args){
  if(busy)return;stop();busy=true;status();const hw=link.connected && !args.offline;
  if(args.imageDemo) $('picResult').textContent='运行中…';
- try{notice(hw?'等待板端回传，当前画面仍为上一次记录…':'');const r=hw?await link.run(args):Sim.run(args);
+ try{
+   if(args.choice===1){
+     args.predict=$('predictMode').value==='dynamic';
+     args.extended=$('predictMode').value!=='legacy';
+   }
+   notice(hw?'等待板端回传，当前画面仍为上一次记录…':'');const r=hw?await link.run(args):Sim.run(args);
  if(r){
+   if(hw && args.extended && !r.predictor)throw Error('请加载配套 v2 位流和 ELF');
    show(r,args.choice,hw?'开发板串口 · 实测回放':'离线模拟 · 无需开发板',0,args);
    if(args.imageDemo) picture.display(r,hw);
  }
