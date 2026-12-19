@@ -24,7 +24,7 @@
 <section id="pixelLab">
 <figure><canvas id="inputPic" width="192" height="192"></canvas>输入 · 点击内部格修改</figure>
 <figure><canvas id="outputPic" width="192" height="192"></canvas>输出 · 内轮廓</figure>
-<article><h2>8 × 8　像素描边</h2>
+<article><h2 id="picTitle">8 × 8　像素描边</h2>
 <p>中心像素 × 4 − 上 − 下 − 左 − 右。正值点亮，外圈固定为黑色。</p>
 <button class="primary" id="runPic">离线描边</button> <button id="restorePic">还原爱心</button>
 <p id="picResult" aria-live="polite"></p>
@@ -49,18 +49,21 @@
 </div>
 <section class="stats" id="stats" aria-label="整次运行统计"></section>
 <section id="machine">
-<div class="mcBar"><strong>机器码串口 · 本次回放</strong><span id="machineCycle"></span>
+<div class="mcBar"><strong>RV32I 编程 · 本次回放</strong><span id="machineCycle"></span>
 <label>光标跟随 <select id="machineStage"><option value="0">IF 取指</option><option value="1">ID 译码</option><option value="2" selected>EX 执行</option><option value="3">MEM 访存</option><option value="4">WB 写回</option></select></label>
 <span id="branchInfo"></span><button id="nextBranch">下一处分支</button><button id="machinePrev">上一拍</button><button id="machinePlay">播放</button><button id="machineNext">下一拍</button><button id="machineLog">串口原文</button></div>
 <div class="mcBody">
 <div><div id="machineRows" tabindex="0" aria-label="已执行程序"></div>
 <footer>序号　 PC　　机器码　　反汇编　　所在阶段 · 悬停查看十进制值</footer></div>
-<div><textarea id="machineInput" spellcheck="false" wrap="off" aria-label="编辑待运行机器码"></textarea>
-<footer><span id="machineHint"></span>每行一条，十进制或 0x 十六进制 · Ctrl + Enter 运行</footer></div>
+<div><textarea id="machineInput" spellcheck="false" wrap="off" aria-label="编辑汇编和机器码"></textarea>
+<footer><span id="machineHint"></span>汇编 / 十进制 / 0x 机器码可混写，# 注释 · Ctrl + Enter 运行</footer></div>
 </div>
-<div class="mcBar"><button id="machineRestore">恢复本次机器码</button><button id="machinePicture">载入当前图片程序</button>
+<div class="mcBar"><button id="sizeProgram">载入分辨率汇编</button><button id="expandAsm">展开为完整汇编</button><button id="machineRestore">恢复本次机器码</button><button id="machinePicture">载入当前图片程序</button>
 <label>DMEM 回读 <input type="number" id="machineAddress" value="-1" min="-1" max="252" title="-1 跳过，或 0～252 的 4 的倍数"></label>
 <button id="machineSim" hidden>仅离线模拟</button><button id="machineSend">离线运行</button></div>
+<details><summary>如何用程序改变分辨率？</summary>
+<p>载入分辨率汇编，修改第一行 .equ N, 8 中的 8（4～16）。.image N 把同一条连续爱心曲线重新采样，展开成数据初始化指令。执行时由 CPU 按行求轮廓。展开后为普通汇编，重新载入可恢复模板。</p>
+<p>每行输入 16 位，最低位对应最左列。输出每行一个字，从地址 128 开始。x12 = 0x5200 + N。实板使用 v2 固件。左栏为上次运行，右栏可直接粘贴代码和标签。切换静态或动态预测后重新运行即可比较。</p></details>
 </section>
 <div class="grid"><section class="panel"><div class="head"><h2>时序观察</h2><div class="tabs"><button id="wave">信号波形</button><button id="matrix">指令时空图</button></div></div><div id="trace"></div><p id="scope" class="note"></p></section>
 <section class="panel"><div class="head"><h2>数据观察</h2><div class="tabs"><button id="imem">IMEM</button><button id="dmem">DMEM</button><button id="regs">寄存器</button></div></div><div id="memory"></div></section></div>
@@ -94,4 +97,4 @@
 </dialog>
 <dialog id="consoleBox"><h2>串口与记录</h2><p id="linkState"></p><p>使用 Edge 或 Chrome，关闭占用串口的终端。连接 PS 串口（115200，8N1），在 Vitis 启动原应用，等菜单出现后选择实验。若已在菜单等待，也可以直接运行。</p><textarea id="log" placeholder="串口文本会显示在这里，也可以粘贴完整的一次运行输出进行回放。"></textarea><div class="actions"><button id="parse">回放文本</button><button id="export">保存当前记录</button><button id="import">导入记录</button><input type="file" id="file" accept=".json,.txt,.log" hidden><button data-close>关闭</button></div><p id="ioError"></p></dialog>
 <dialog id="guide"><h2>课堂演示顺序</h2><p>① 选择「连续运算」，切换到指令时空图，观察不同指令同时占据五个阶段。</p><p>② 选择「加载暂停」，点“下一事件”定位 stall。单步看译码保持，以及下一拍执行级出现的气泡。</p><p>③ 选择「数据前递」，观察彩色回路。前递码 2 来自 MEM，1 来自 WB，0 表示无前递。选择「分支跳转」观察错误路径被清空。</p><p>④ 点击 DMEM 查看执行结束时的值。原程序只回传部分地址，未报告的值不可推断。时序图来自逐拍记录，不能替代示波器或 ILA。离线模式在浏览器模拟，连接开发板后请重新运行实验获取串口记录。</p><p>回放只移动观察位置，不会逐拍控制实体 CPU。断开串口不会停止板端程序。</p><button data-close>知道了</button></dialog>
-<script src="sim.js"></script><script src="protocol.js"></script><script src="wave.js"></script><script src="menu.js"></script><script src="pixels.js"></script><script src="app.js"></script><script src="picture.js"></script><script src="editor.js"></script></body></html>
+<script src="sim.js"></script><script src="protocol.js"></script><script src="wave.js"></script><script src="menu.js"></script><script src="pixels.js"></script><script src="app.js"></script><script src="picture.js"></script><script src="assembler.js"></script><script src="resolution.js"></script><script src="editor.js"></script></body></html>

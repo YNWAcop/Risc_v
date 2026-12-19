@@ -468,7 +468,7 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
 #machineRows span:nth-child(2),#machineRows span:nth-child(3){color:#93b0c5}
 #machineRows b{padding-left:4px;font-size:12px}
 #machineRows .pc-active{background:#294956;color:#ffdb81;box-shadow:inset 3px 0 #ffcb70}
-#machineInput{padding:0 12px;resize:vertical;caret-color:#80ecd4}
+#machine #machineInput{height:285px;padding:0 12px;resize:vertical;caret-color:#80ecd4}
 #machineHint,#machineCycle{color:#8fe5d8}
 #machineHint.bad{color:#ff9a8f}
 #machine footer{font-size:12px;color:#a5c2d2;padding-top:6px}
@@ -507,11 +507,12 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
 <section id="pixelLab">
 <figure><canvas id="inputPic" width="192" height="192"></canvas>输入 · 点击内部格修改</figure>
 <figure><canvas id="outputPic" width="192" height="192"></canvas>输出 · 内轮廓</figure>
-<article><h2>8 × 8　像素描边</h2>
+<article><h2 id="picTitle">8 × 8　像素描边</h2>
 <p>中心像素 × 4 − 上 − 下 − 左 − 右。正值点亮，外圈固定为黑色。</p>
 <button class="primary" id="runPic">离线描边</button> <button id="restorePic">还原爱心</button>
 <p id="picResult" aria-live="polite"></p>
-<p>循环 64 次 · BNE 前 63 次跳转，最后一次退出。顺序取指命中 1/64。<br>理论对照：二位计数器从弱不跳开始，目标可用时命中 62/64（软件推演）。</p>
+<label>描边与编程模式 <select id="predictMode"><option value="dynamic">动态 · BHT + BTB</option><option value="static">静态 · 顺序取指</option><option value="legacy">旧固件 · 菜单 1</option></select></label>
+<p id="bpReport"></p>
 </article>
 <details><summary>展开当前程序 · 十六进制 / 十进制 / RV32I 汇编 / 用途</summary><pre id="picListing"></pre></details>
 </section>
@@ -531,18 +532,21 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
 </div>
 <section class="stats" id="stats" aria-label="整次运行统计"></section>
 <section id="machine">
-<div class="mcBar"><strong>机器码串口 · 本次回放</strong><span id="machineCycle"></span>
+<div class="mcBar"><strong>RV32I 编程 · 本次回放</strong><span id="machineCycle"></span>
 <label>光标跟随 <select id="machineStage"><option value="0">IF 取指</option><option value="1">ID 译码</option><option value="2" selected>EX 执行</option><option value="3">MEM 访存</option><option value="4">WB 写回</option></select></label>
 <span id="branchInfo"></span><button id="nextBranch">下一处分支</button><button id="machinePrev">上一拍</button><button id="machinePlay">播放</button><button id="machineNext">下一拍</button><button id="machineLog">串口原文</button></div>
 <div class="mcBody">
 <div><div id="machineRows" tabindex="0" aria-label="已执行程序"></div>
 <footer>序号　 PC　　机器码　　反汇编　　所在阶段 · 悬停查看十进制值</footer></div>
-<div><textarea id="machineInput" spellcheck="false" wrap="off" aria-label="编辑待运行机器码"></textarea>
-<footer><span id="machineHint"></span>每行一条，十进制或 0x 十六进制 · Ctrl + Enter 运行</footer></div>
+<div><textarea id="machineInput" spellcheck="false" wrap="off" aria-label="编辑汇编和机器码"></textarea>
+<footer><span id="machineHint"></span>汇编 / 十进制 / 0x 机器码可混写，# 注释 · Ctrl + Enter 运行</footer></div>
 </div>
-<div class="mcBar"><button id="machineRestore">恢复本次机器码</button><button id="machinePicture">载入当前图片程序</button>
+<div class="mcBar"><button id="sizeProgram">载入分辨率汇编</button><button id="expandAsm">展开为完整汇编</button><button id="machineRestore">恢复本次机器码</button><button id="machinePicture">载入当前图片程序</button>
 <label>DMEM 回读 <input type="number" id="machineAddress" value="-1" min="-1" max="252" title="-1 跳过，或 0～252 的 4 的倍数"></label>
 <button id="machineSim" hidden>仅离线模拟</button><button id="machineSend">离线运行</button></div>
+<details><summary>如何用程序改变分辨率？</summary>
+<p>载入分辨率汇编，修改第一行 .equ N, 8 中的 8（4～16）。.image N 把同一条连续爱心曲线重新采样，展开成数据初始化指令。执行时由 CPU 按行求轮廓。展开后为普通汇编，重新载入可恢复模板。</p>
+<p>每行输入 16 位，最低位对应最左列。输出每行一个字，从地址 128 开始。x12 = 0x5200 + N。实板使用 v2 固件。左栏为上次运行，右栏可直接粘贴代码和标签。切换静态或动态预测后重新运行即可比较。</p></details>
 </section>
 <div class="grid"><section class="panel"><div class="head"><h2>时序观察</h2><div class="tabs"><button id="wave">信号波形</button><button id="matrix">指令时空图</button></div></div><div id="trace"></div><p id="scope" class="note"></p></section>
 <section class="panel"><div class="head"><h2>数据观察</h2><div class="tabs"><button id="imem">IMEM</button><button id="dmem">DMEM</button><button id="regs">寄存器</button></div></div><div id="memory"></div></section></div>
@@ -695,6 +699,8 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
     const rf=Array(32).fill(0), mem=options.initialMemory?Array.from(options.initialMemory,u):Array(64).fill(0);
     if(mem.length!==64)throw Error('初始 DMEM 必须为 64 个字');
     const stats={cycles:0,stalls:0,forwarded:0,redirects:0,retired:0}, frames=[];
+    const bht=new Uint8Array(64).fill(1), btb=new Array(64);
+    const predictor={enabled:!!options.predict,branches:0,misses:0,taken:0};
     let pc=0,d=null,e=null,m=null,w=null;
     // RTL retains the EX source IDs across bubbles. Ungated forward selectors
     // are sampled even on an invalid EX cycle, but do not increment the counter.
@@ -714,7 +720,23 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
       const read=r=>src(r)===2?m.value:rf[r];
       const a=d?read(d.rs):0,b=d?read(d.rt):0;
       const taken=[a===b,a!==b,false,false,(a|0)<(b|0),(a|0)>=(b|0),a<b,a>=b];
-      const jump=+!!(d&&!stall&&(d.op===111||d.op===103||(d.op===99&&taken[d.f])));
+      // IF observes the table before ID trains it at this edge.
+      const slot=pc>>>2;
+      const predicted=!!(fetch && predictor.enabled && bht[slot]>=2 && btb[slot]!=null);
+      const resolved=d?.op===99 && !stall;
+      const actual=!!(resolved && taken[d.f]);
+      const nextPC=predicted?btb[slot]:pc+4;
+      const target=d?.op===103?u((a+d.k)&~1):d?u(d.pc+d.k):0;
+      const correct=resolved && !actual ? d.pc+4 : target;
+      const jump=+!!(d&&!stall&&(d.op===111||d.op===103||(resolved && d.nextPC!==correct)));
+      if(resolved){
+        const i=d.pc>>>2;
+        predictor.branches++;
+        predictor.taken+=+actual;
+        predictor.misses+=+(actual!==d.predicted);
+        bht[i]=Math.min(3,Math.max(0,bht[i]+(actual?1:-1)));
+        btb[i]=target;
+      }
       let write=null,readAddress=null;
       let nextW=m;
       if(m?.op===3){
@@ -729,17 +751,17 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
       const nextM=e?{...e,value:execute(e,read(e.rs),read(e.rt)),store:read(e.rt)}:null;
       stats.cycles++;stats.stalls+=stall;stats.redirects+=jump;stats.retired+=+!!w;
       if(e)stats.forwarded+=+(fwdA!==0)+(fwdB!==0);
-      frames.push({cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
+      frames.push({predicted,idPredicted:!!d?.predicted,actual,resolved,cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
         registers:rf.slice(),dmem:mem.slice(),pc,wb:w?.rd?{rd:w.rd,value:w.value}:null});
       if(empty)break;
       w=nextW;m=nextM;e=stall?null:d;
       if(!stall){
         exA=latchedD?.rs||0;exB=latchedD?.rt||0;
-        if(jump){pc=d.op===103?u((a+d.k)&~1):u(d.pc+d.k);d=null;}
-        else {d=fetch;if(fetch){latchedD=fetch;pc+=4;}}
+        if(jump){pc=correct;d=null;}
+        else {d=fetch?{...fetch,predicted,nextPC}:null;if(fetch){latchedD=fetch;pc=nextPC;}}
       }
     }
-    return {words,frames,stats,x12:rf[12],expected,registers:rf,
+    return {words,frames,stats,predictor,x12:rf[12],expected,registers:rf,
       memory:mem.map((value,i)=>({address:i*4,value,...(i*4 in checks?{expected:checks[i*4]}:{})}))};
   }
   root.Sim={run,defaultPair,program:options=>build(options)[0],decode:w=>unpack(w).text};
@@ -798,7 +820,23 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
       frames.push({cycle:+m[1],stages,stall:+m[3],fwdA:+m[4],fwdB:+m[5],jump:+m[6]});
     }
     if (frames.length !== +length[1]) fail('轨迹不完整，应有 '+length[1]+' 个周期，收到 '+frames.length+' 个');
-    return {words, frames, stats, memory, x12:uint(result[1]), expected:result[2] == null ? null : uint(result[2])};
+    const bp=/Predictor ([01]) (\d+) (\d+) (\d+)/.exec(data);
+    let predictor;
+    const offset=Number(/Trace offset = (\d+)/.exec(data)?.[1]||0);
+    if(bp){
+      const [,enabled,branches,misses,taken]=bp.map(Number);
+      const flags=[...data.matchAll(/^BP (\d+) (\d+)$/gm)];
+      if(flags.length!==frames.length || offset+frames.length!==stats.cycles ||
+         misses>branches || taken>branches) fail('预测统计或轨迹长度错误');
+      predictor={enabled:!!enabled,branches,misses,taken};
+      frames.forEach((frame,i)=>{
+        if(+flags[i][1]!==i+1) fail('预测轨迹不连续');
+        const bits=uint(flags[i][2],15);
+        Object.assign(frame,{cycle:offset+i+1,predicted:!!(bits&1),idPredicted:!!(bits&2),
+          resolved:!!(bits&4),actual:!!(bits&8)});
+      });
+    }
+    return {predictor,offset,words, frames, stats, memory, x12:uint(result[1]), expected:result[2] == null ? null : uint(result[2])};
   }
 
   // One decimal line per firmware prompt. Waiting prevents UART FIFO overrun,
@@ -938,7 +976,7 @@ dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px
       return new Promise((resolve,reject)=>{
         const j=this.job={c,steps,resolve,reject,lines:[],loaded:false,readAddress:c===1?Number(args.address??-1):-1};
         this.arm(j);
-        this.send(j,c);
+        this.send(j,c===1 && args.extended ? (args.predict?17:18) : c);
       });
     }
   }
@@ -1481,6 +1519,7 @@ function status(){
  $('connect').classList.toggle('connected', link.connected);
  $('linkState').textContent=link.connected?'已连接 · 下一次运行将发送到板端':'未连接 · 可离线演示或导入串口文本';
  $('configure').disabled=busy;
+ $('predictMode').disabled=busy;
  $('runPic').disabled=busy;
  $('restorePic').disabled=busy;
  $('runPic').textContent=link.connected?'发送到开发板 · 描边':'离线描边';
@@ -1497,9 +1536,10 @@ function seek(n,manual=true){if(manual)stop();cycle=Math.max(0,Math.min(data.fra
 function play(){if(timer)return stop();if(cycle===data.frames.length-1)seek(0);$('machinePlay').textContent='暂停';$('play').textContent='Ⅱ 暂停';timer=setInterval(()=>{seek(cycle+1,false);if(cycle===data.frames.length-1)stop()},1000/+$('speed').value)}
 function branchStep(f,k){
  if(k>1 || f.stages[k]==null || (data.words[f.stages[k]]&127)!==99)return '';
- if(k===0)return 'IF 预测不跳';
+ if(!data.predictor)return '旧记录 · 预测未采集';
+ if(k===0)return f.predicted?'IF 预测跳转':'IF 预测不跳';
  if(f.stall)return 'ID 等待操作数';
- return f.jump?'ID 预测失败 · 跳转':'ID 预测命中 · 顺序执行';
+ return (f.idPredicted===f.actual?'ID 命中':'ID 失误')+(f.actual?' · 跳转':' · 顺序执行');
 }
 function event(f){return f.stall||f.jump||f.stages[2]!=null&&(f.fwdA||f.fwdB)}
 function explain(f){
@@ -1508,12 +1548,12 @@ function explain(f){
  if(f.stages[2]!=null)for(const [key,v] of [['A',f.fwdA],['B',f.fwdB]])if(v===1||v===2){
    const src=v===2?'MEM':'WB';title='数据前递';why.push(src+' → EX.'+key+'（选择码 '+v+'）');arrow(v===2?695:890,key==='A'?480:525,key==='A'?17:36,v===2?colors[3]:colors[4],key);
  }
- if(f.jump){title='跳转生效';why.unshift('译码级改变取指地址，丢弃顺序路径的下一条指令');arrow(300,100,25,colors[1],'PC')}
+ if(f.jump){title='跳转生效';why.unshift('译码级改变取指地址，清除错误路径的取指');arrow(300,100,25,colors[1],'PC')}
  if(f.stall){title='暂停一拍';why.unshift('译码依赖尚未就绪，保持取指与译码，下一拍 EX 插入气泡');arrow(300,100,25,colors[2],'HOLD')}
  const step=branchStep(f,1)||branchStep(f,0);
  if(step){
    if(!f.stall && !f.jump || branchStep(f,1)) title=step;
-   why.unshift('静态预测：默认顺序取指');
+   why.unshift(data.predictor?.enabled?'动态预测 · BHT + BTB':data.predictor?'静态顺序取指':'预测未采集');
  }
  $('event').style.color=step?'#ff6868':'';
  if(f.write)why.push('本拍写入 DMEM['+hex(f.write.address,2)+'] = '+f.write.value);
@@ -1534,8 +1574,8 @@ let previous=-1,previousData;
 function render(){
  const f=data.frames[cycle],n=data.frames.length;
  machine.follow(f,cycle+1);
- $('cycle').textContent=cycle+1;$('total').textContent=n;$('seek').max=n-1;$('seek').value=cycle;
- $('seek').setAttribute('aria-valuetext', '第 ' + (cycle + 1) + ' 拍，共 ' + n + ' 拍');
+ $('cycle').textContent=f.cycle;$('total').textContent=data.stats.cycles;$('seek').max=n-1;$('seek').value=cycle;
+ $('seek').setAttribute('aria-valuetext', '第 ' + f.cycle + ' 拍，共 ' + data.stats.cycles + ' 拍');
  $('prev').disabled=!cycle;$('next').disabled=cycle===n-1;
  const moving=previousData===data&&cycle===previous+1,prior=data.frames[previous];previous=cycle;previousData=data;
  const previousFrame = data.frames[cycle - 1];
@@ -1573,8 +1613,8 @@ function render(){
    $(id).setAttribute('aria-pressed', String(active));
  }
  const base=Math.floor(cycle/32)*32;
- drawTrace($('trace'),{frames:data.frames.slice(base,base+32),labels,cycle:cycle-base,mode,onSeek:i=>seek(base+i),offset:base});
- $('scope').textContent=(n>32?'当前窗口从总第 '+(base+1)+' 拍开始。':'')+''+(data.stats.cycles>n?' 本次共 '+data.stats.cycles+' 拍，仅回传前 '+n+' 拍。':'');
+ drawTrace($('trace'),{frames:data.frames.slice(base,base+32),labels,cycle:cycle-base,mode,onSeek:i=>seek(base+i),offset:base+(data.offset||0)});
+ $('scope').textContent=(n>32?'当前窗口从总第 '+(base+1)+' 拍开始。':'')+''+(data.stats.cycles>n?' 本次共 '+data.stats.cycles+' 拍，仅回传第 '+((data.offset||0)+1)+' 拍起的 '+n+' 拍。':'');
  memory(f);
 }
 function memory(f){
@@ -1602,18 +1642,34 @@ function show(r,c,src,start=0,args){
  labels=r.words.map(w=>Sim.decode(w));$('title').textContent=names[c]||'导入的实验';$('source').textContent=src;$('source').classList.toggle('measured',src.startsWith('开发板串口'));$('programSize').textContent=r.words.length+' 条指令';
  const s=r.stats,ok=r.expected==null?'':r.expected===r.x12?'ok':'bad';
  $('stats').innerHTML=[['总周期',s.cycles],['完成指令',s.retired],['暂停拍数',s.stalls],['前递操作数',s.forwarded],['跳转次数',s.redirects],['最终 x12'+(ok?' · 预期 '+r.expected:''),r.x12+(ok==='ok'?' ✓':ok?' ✗':'')]].map(([k,v],i)=>'<div><small>'+k+'</small><b class="'+(i===5?ok:'')+'">'+v+'</b></div>').join('');
+ const bp=r.predictor;
+ $('bpReport').textContent=bp
+   ? (bp.enabled?'动态预测':'静态顺序')+' · 条件分支 '+bp.branches+' · 实际跳转 '+bp.taken+
+     ' · 命中 '+(bp.branches-bp.misses)+' · 失误 '+bp.misses+
+     (bp.branches?' · '+((1-bp.misses/bp.branches)*100).toFixed(2)+'%':'')
+   : '旧固件或历史记录 · 未采集预测信息';
  notice();status();seek(start);$('memory').scrollTop=0;
 }
 async function run(args){
  if(busy)return;stop();busy=true;status();const hw=link.connected && !args.offline;
- if(args.imageDemo) $('picResult').textContent='运行中…';
- try{notice(hw?'等待板端回传，当前画面仍为上一次记录…':'');const r=hw?await link.run(args):Sim.run(args);
+ if(args.imageDemo||args.image) $('picResult').textContent='运行中…';
+ try{
+   if(args.choice===1){
+     args.predict=$('predictMode').value==='dynamic';
+     args.extended=$('predictMode').value!=='legacy';
+   }
+   if(hw && args.image && !args.extended)throw Error('分辨率程序需要 v2 固件');
+   notice(hw?'等待板端回传，当前画面仍为上一次记录…':'');const r=hw?await link.run(args):Sim.run(args);
  if(r){
+   if(hw && args.words && args.words.join()!==r.words.join()) throw Error('板端回显与发送程序不同');
+   if(hw && args.extended && !r.predictor)throw Error('请加载配套 v2 位流和 ELF');
    show(r,args.choice,hw?'开发板串口 · 实测回放':'离线模拟 · 无需开发板',0,args);
    if(args.imageDemo) picture.display(r,hw);
+   else if(args.editor && (args.image || (r.x12>=0x5204 && r.x12<=0x5210 && r.memory.some(m=>m.address===128))))
+     picture.showRows(r,hw,args.image);
  }
  else {await link.close();notice('已发送退出命令。再次使用前请重新启动板端应用。')}
- }catch(e){if(args.imageDemo) $('picResult').textContent=e.message;notice(e.message)}finally{busy=false;status()}
+ }catch(e){if(args.imageDemo||args.image) $('picResult').textContent=e.message;notice(e.message)}finally{busy=false;status()}
 }
 const menu = ExperimentMenu.mount({names, connected: () => link.connected, execute: run});
 for (const id of [14, 15, 16, 12]) {
@@ -1652,18 +1708,22 @@ $('parse').onclick=()=>{try{imported($('log').value)}catch(e){$('ioError').textC
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>12000000)throw Error('文件超过 12 MB');imported(await f.text())}catch(err){$('ioError').textContent=err.message}finally{e.target.value=''}};
 </script><script>const picture = (() => {
   let bits=Pixels.heart.slice();
-  let program;
+  let program, rowView=false;
   function draw(id, values) {
     const canvas=$(id);
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#0c1722';
     ctx.fillRect(0,0,192,192);
+    const size=Math.sqrt(values.length), step=192/size;
     values.forEach((v,i)=>{
       ctx.fillStyle=v?(id==='inputPic'?'#ff887c':'#71e8cd'):'#203445';
-      ctx.fillRect(i%8*24+1,Math.floor(i/8)*24+1,22,22);
+      ctx.fillRect(i%size*step+1,Math.floor(i/size)*step+1,step-2,step-2);
     });
   }
   function preview() {
+    rowView=false;
+    $('picTitle').textContent='8 × 8　像素描边';
+    $('inputPic').parentElement.lastChild.textContent='输入 · 点击内部格修改';
     program=Pixels.compile(bits);
     draw('inputPic',bits);
     draw('outputPic',bits.map(()=>0));
@@ -1673,7 +1733,7 @@ $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const
       Sim.decode(w).padEnd(24)+'  '+program.notes[i]).join('\n');
   }
   $('inputPic').onclick=e=>{
-    if(busy)return;
+    if(busy||rowView)return;
     const x=Math.floor(e.offsetX*8/e.target.clientWidth);
     const y=Math.floor(e.offsetY*8/e.target.clientHeight);
     if(x<1||x>6||y<1||y>6)return;
@@ -1681,8 +1741,12 @@ $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const
     preview();
   };
   $('restorePic').onclick=()=>{if(!busy){bits=Pixels.heart.slice();preview();}};
-  $('runPic').onclick=()=>run({...program,imageDemo:true});
+  $('runPic').onclick=()=>{
+    if(rowView)preview();
+    run({...program,imageDemo:true});
+  };
   function display(r,hw) {
+    if(rowView)preview();
     const upper=r.memory.find(m=>m.address===80)?.value;
     if(upper==null || r.words.join()!==program.words.join()) throw Error('回读地址或机器码与原图不匹配');
     const output=[upper,r.x12].flatMap(word=>Array.from({length:32},(_,i)=>word>>>(31-i)&1));
@@ -1693,8 +1757,214 @@ $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const
     $('title').textContent='图像描边 · 3×3 卷积';
   }
   preview();
-  return {display,current:()=>program,matches:args=>args.address===80 && args.words.join()===program.words.join()};
+  function showRows(r,hw,image){
+    const output=Resolution.unpack(r);
+    const n=Math.sqrt(output.length);
+    if(image && image.size!==n)throw Error('输出尺寸与 .image 不一致');
+    rowView=true;
+    $('picTitle').textContent=n+' × '+n+'　按行描边';
+    $('inputPic').parentElement.lastChild.textContent='输入 · 由汇编装载';
+    const input=Array.from({length:n*n},(_,i)=>{
+      const row=Math.floor(i/n);
+      const word=r.memory.find(m=>m.address===4*(row>>1));
+      if(!word)throw Error('缺少输入行，请检查 v2 固件');
+      return word.value>>>((row%2)*16+i%n)&1;
+    });
+    draw('inputPic',input);
+    draw('outputPic',output);
+    const wrong=output.filter((bit,i)=>{
+      const inside=input[i]&&input[i-1]&&input[i+1]&&input[i-n]&&input[i+n];
+      return bit!==Number(input[i]&&!inside) || (image && input[i]!==image.bits[i]);
+    }).length;
+    $('picResult').textContent=(hw?'实板':'离线')+' · '+(wrong?wrong+' 像素与参考不同':'PASS · '+output.length+' 像素')+' · DMEM[128…'+(128+4*(n-1))+']';
+    $('picListing').textContent=r.words.map((w,i)=>'I'+(i+1)+'  '+hex(w)+'  '+Sim.decode(w)).join('\n');
+  }
+  return {display,showRows,current:()=>program,matches:args=>args.address===80 && args.words.join()===program.words.join()};
 })();
+</script><script>// Two passes: resolve label PCs after data expansion, then encode RV32I.
+const Assembler = (() => {
+  const registers='zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a3 a4 a5 a6 a7 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 t3 t4 t5 t6'.split(' ');
+  const alu=['add','sll','slt','sltu','xor','srl','or','and'];
+  const immediate=['addi','slli','slti','sltiu','xori','srli','ori','andi'];
+  const load=['lb','lh','lw',null,'lbu','lhu'];
+  const store=['sb','sh','sw'];
+  const branches=['beq','bne',null,null,'blt','bge','bltu','bgeu'];
+  function fail(message){throw Error(message)}
+  function reg(s){
+    const n=/^x\d+$/.test(s)?Number(s.slice(1)):registers.indexOf(s);
+    if(n<0||n>31)fail('无效寄存器 '+s);
+    return n;
+  }
+  function encode([op,...args],pc,labels,constants){
+    function count(n){if(args.length!==n)fail(op+' 需要 '+n+' 个操作数')}
+    function num(s,min,max){
+      const x=constants.get(s)??Number(s);
+      if(!Number.isInteger(x)||x<min||x>max)fail(s+' 超出范围 '+min+'～'+max);
+      return x;
+    }
+    function relative(s,limit){
+      const k=labels.has(s)?labels.get(s)-pc:num(s,-limit,limit-1);
+      if(k%4)fail('跳转偏移应为 4 的倍数');
+      return k;
+    }
+    const [a,b,c]=args;
+    if(op==='.word'){count(1);return num(a,-2147483648,4294967295)}
+    if(op==='nop'){count(0);return 19}
+    if(op==='mv'||op==='li'||op==='not'){
+      count(2);
+      if(op==='li')return num(b,-2048,2047)<<20|reg(a)<<7|19;
+      return (op==='not'?0xfff04000:0)|reg(b)<<15|reg(a)<<7|19;
+    }
+    if(op==='lui'||op==='auipc'){
+      count(2);
+      return num(b,0,0xfffff)<<12|reg(a)<<7|(op==='lui'?55:23);
+    }
+    if(op==='jal'||op==='j'){
+      const implicit=op==='j'||args.length===1;
+      count(implicit?1:2);
+      const rd=implicit?Number(op==='jal'):reg(a);
+      const k=relative(implicit?a:b,1<<20);
+      return (k&0x100000)<<11|(k&0x7fe)<<20|(k&2048)<<9|(k&0xff000)|rd<<7|111;
+    }
+    if(load.includes(op)||store.includes(op)||op==='jalr'){
+      count(2);
+      const match=/^([^()]*)\((\w+)\)$/.exec(b);
+      if(!match)fail('地址格式应为 偏移量(x寄存器)');
+      const k=num(match[1]||'0',-2048,2047);
+      const base=reg(match[2])<<15;
+      if(store.includes(op))
+        return (k>>5)<<25|reg(a)<<20|base|store.indexOf(op)<<12|(k&31)<<7|35;
+      return k<<20|base|reg(a)<<7|(op==='jalr'?103:load.indexOf(op)<<12|3);
+    }
+    count(3);
+    if(branches.includes(op)){
+      const k=relative(c,4096);
+      return (k&4096)<<19|(k&2016)<<20|reg(b)<<20|reg(a)<<15|
+        branches.indexOf(op)<<12|(k&30)<<7|(k&2048)>>4|99;
+    }
+    const common=reg(a)<<7|reg(b)<<15;
+    if(alu.includes(op)||op==='sub'||op==='sra'){
+      const f=op==='sub'?0:op==='sra'?5:alu.indexOf(op);
+      return (alu.includes(op)?0:1<<30)|reg(c)<<20|common|f<<12|51;
+    }
+    if(immediate.includes(op)||op==='srai'){
+      const f=op==='srai'?5:immediate.indexOf(op);
+      const k=f===1||f===5?num(c,0,31):num(c,-2048,2047);
+      return (op==='srai'?1<<30:0)|k<<20|common|f<<12|19;
+    }
+    fail('未知指令 '+op);
+  }
+  function assemble(source,sample){
+    const labels=new Map(),constants=new Map(),lines=[],code=[];
+    let line=0,image;
+    function emit(parts){
+      if(code.length===64)fail('IMEM 最多 64 条指令');
+      lines.push(line);
+      code.push(parts);
+    }
+    try{
+      for(const raw of source.split('\n')){
+        line++;
+        let s=raw.replace(/#.*|;.*|\/\/.*/,'').trim().toLowerCase();
+        const label=/^([a-z_]\w*):/.exec(s);
+        if(label){
+          if(labels.has(label[1]))fail('重复标签 '+label[1]);
+          labels.set(label[1],code.length*4);
+          s=s.slice(label[0].length).trim();
+        }
+        if(!s)continue;
+        const parts=s.split(/[\s,，]+/);
+        if(parts[0]==='.equ'){
+          if(parts.length!==3||!/^[a-z_]\w*$/.test(parts[1])||constants.has(parts[1])||
+             !Number.isSafeInteger(Number(parts[2])))fail('请使用 .equ 名称, 整数');
+          constants.set(parts[1],Number(parts[2]));
+        }else if(parts[0]==='.image'){
+          const n=constants.get(parts[1])??Number(parts[1]);
+          if(image||parts.length!==2||!Number.isInteger(n)||n<4||n>16)fail('只允许一次 .image，边长 4～16');
+          const bits=sample(n);
+          image={size:n,bits};
+          // Each adjacent pair of 16-bit rows occupies one little-endian word.
+          for(let y=0;y<n;y+=2){
+            let word=0;
+            for(let j=0;j<2&&y+j<n;j++)
+              for(let x=0;x<n;x++)word|=bits[(y+j)*n+x]<<(16*j+x);
+            const lo=word<<20>>20;
+            emit(['lui','x31',String((word-lo)>>>12)]);
+            emit(['addi','x31','x31',String(lo)]);
+            emit(['sw','x31',(y*2)+'(x0)']);
+          }
+        }else if(/^\d/.test(s)){
+          for(const token of parts){
+            if(!/^(0x[a-f0-9]+|\d+)$/.test(token))fail('无效机器码 '+token);
+            emit(['.word',token]);
+          }
+        }else emit(parts);
+      }
+      if(!code.length)fail('请输入汇编或机器码');
+      const words=code.map((parts,i)=>{
+        line=lines[i];
+        return encode(parts,i*4,labels,constants)>>>0;
+      });
+      return {words,lines,image};
+    }catch(e){throw Error('第 '+line+' 行 · '+e.message)}
+  }
+  return {assemble};
+})();
+if(typeof module!=='undefined')module.exports=Assembler;
+</script><script>// Bit i is column i. The outer frame is zero; a foreground pixel survives
+// if any of its four neighbours is zero (positive binary Laplacian).
+const Resolution = (() => {
+  const source = `.equ N, 8             # 边长 4～16，修改后重新运行
+.image N              # 原图采样，展开为 LUI / ADDI / SW
+addi x1, x0, 0        # 输入地址，每行 2 字节
+addi x2, x0, N
+slli x2, x2, 1        # 结束地址 2 × N
+addi x3, x0, 128      # 输出地址，每行 4 字节
+addi x5, x0, 0        # 上一行
+row:
+lhu x4, 0(x1)         # 中心行
+lhu x6, 2(x1)         # 下一行，末行中心为零
+slli x7, x4, 1
+srli x8, x4, 1
+and x7, x7, x8        # 左右均为前景
+and x7, x7, x5
+and x7, x7, x6        # 四邻均为前景
+xori x7, x7, -1
+and x9, x4, x7        # 保留轮廓
+sw x9, 0(x3)
+addi x5, x4, 0
+addi x3, x3, 4
+addi x1, x1, 2
+bne x1, x2, row
+lui x12, 5
+addi x12, x12, 512
+addi x12, x12, N      # 结果标记 0x5200 + N`;
+
+  // Sample one continuous heart at pixel centres, never enlarge an 8x8 bitmap.
+  function sample(n){
+    return Array.from({length:n*n},(_,i)=>{
+      const col=i%n, row=Math.floor(i/n);
+      if(!col||!row||col===n-1||row===n-1)return 0;
+      const x=((col+0.5)/n-0.5)*2.6;
+      const y=(0.55-(row+0.5)/n)*2.6;
+      return Number((x*x+y*y-1)**3-x*x*y**3<=0);
+    });
+  }
+  function unpack(r){
+    const n=r.x12-0x5200;
+    if(n<4||n>16)throw Error('请检查输出标记 x12 = 0x5200 + N');
+    const bits=[];
+    for(let y=0;y<n;y++){
+      const address=128+y*4;
+      const cell=r.memory.find(m=>m.address===address);
+      if(!cell)throw Error('缺少输出行 DMEM['+address+']，请使用 v2 固件');
+      for(let x=0;x<n;x++)bits.push(cell.value>>>x&1);
+    }
+    return bits;
+  }
+  return {source,sample,unpack};
+})();
+if(typeof module!=='undefined')module.exports=Resolution;
 </script><script>// Keep the captured program independent of the next editable serial transaction.
 const machine = (() => {
   const input=$('machineInput'), list=$('machineRows'), address=$('machineAddress');
@@ -1704,6 +1974,8 @@ const machine = (() => {
     $('machineSend').disabled=busy || !draft;
     $('machineSim').hidden=!link.connected;
     $('machineSim').disabled=busy || !draft;
+    $('sizeProgram').disabled=busy;
+    $('expandAsm').disabled=busy||!draft;
     input.readOnly=busy;
     address.disabled=busy;
     $('machineRestore').disabled=busy;
@@ -1713,19 +1985,14 @@ const machine = (() => {
     draft=null;
     const hint=$('machineHint');
     try {
-      const tokens=input.value.trim().split(/[\s,，]+/);
-      if(!tokens[0] || tokens.length>64) throw Error('请输入 1～64 条机器码');
-      const words=tokens.map((t,i)=>{
-        if(!/^(0x[0-9a-f]+|\d+)$/i.test(t) || Number(t)>0xffffffff)
-          throw Error('第 '+(i+1)+' 条需要 32 位无符号十进制或 0x 十六进制');
-        return Number(t);
-      });
+      const {words,lines,image}=Assembler.assemble(input.value,Resolution.sample);
       const a=address.valueAsNumber;
       if(!Number.isInteger(a)||a!==-1&&(a<0||a>252||a%4)) throw Error('DMEM 地址填 −1 或 0～252 的 4 的倍数');
-      draft={choice:1,words,address:a};
-      const prefix=input.value.slice(0,input.selectionStart).trimStart();
-      const pos=Math.max(0,Math.min(words.length-1,prefix.split(/[\s,，]+/).length-1));
-      hint.textContent=(dirty?'草稿 · ':'')+words.length+'/64 条 ｜ I'+(pos+1)+'  '+Sim.decode(words[pos]);
+      draft={choice:1,words,address:a,image};
+      const line=input.value.slice(0,input.selectionStart).split('\n').length;
+      const pos=lines.findIndex(n=>n>=line);
+      const i=pos<0?words.length-1:pos;
+      hint.textContent=(dirty?'草稿 · ':'')+words.length+'/64 ｜ I'+(i+1)+' '+hex(words[i])+' '+Sim.decode(words[i]);
     }catch(e){hint.textContent=e.message}
     hint.classList.toggle('bad',!draft);
     statusText();
@@ -1785,7 +2052,7 @@ const machine = (() => {
       row.lastChild.append(badge);
       active.push(row);
     });
-    $('machineCycle').textContent='第 '+n+' 拍 · '+(index==null?'空拍':'I'+(index+1));
+    $('machineCycle').textContent='第 '+frame.cycle+' 拍 · '+(index==null?'空拍':'I'+(index+1));
     $('branchInfo').textContent=branchStep(frame,1)||branchStep(frame,0)||'';
     if(rows[index]){
       rows[index].classList.add('pc-active');
@@ -1802,6 +2069,21 @@ const machine = (() => {
     const imageDemo=picture.matches(draft);
     run({...draft,editor:true,offline,imageDemo});
   }
+  function setSource(source){
+    input.value=source;
+    input.setSelectionRange(0,0);
+    input.scrollTop=0;
+    dirty=true;
+    validate();
+    input.focus();
+  }
+  $('sizeProgram').onclick=()=>{
+    address.value=-1;
+    setSource(Resolution.source);
+  };
+  $('expandAsm').onclick=()=>{
+    if(draft)setSource(draft.words.map(w=>Sim.decode(w)).join('\n'));
+  };
   input.oninput=address.oninput=()=>{dirty=true;validate()};
   input.onkeyup=input.onclick=validate;
   input.onkeydown=e=>{

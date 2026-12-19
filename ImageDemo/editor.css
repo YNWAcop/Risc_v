@@ -12,7 +12,7 @@
 #machineRows span:nth-child(2),#machineRows span:nth-child(3){color:#93b0c5}
 #machineRows b{padding-left:4px;font-size:12px}
 #machineRows .pc-active{background:#294956;color:#ffdb81;box-shadow:inset 3px 0 #ffcb70}
-#machineInput{padding:0 12px;resize:vertical;caret-color:#80ecd4}
+#machine #machineInput{height:285px;padding:0 12px;resize:vertical;caret-color:#80ecd4}
 #machineHint,#machineCycle{color:#8fe5d8}
 #machineHint.bad{color:#ff9a8f}
 #machine footer{font-size:12px;color:#a5c2d2;padding-top:6px}

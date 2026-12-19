@@ -7,6 +7,8 @@ const machine = (() => {
     $('machineSend').disabled=busy || !draft;
     $('machineSim').hidden=!link.connected;
     $('machineSim').disabled=busy || !draft;
+    $('sizeProgram').disabled=busy;
+    $('expandAsm').disabled=busy||!draft;
     input.readOnly=busy;
     address.disabled=busy;
     $('machineRestore').disabled=busy;
@@ -16,19 +18,14 @@ const machine = (() => {
     draft=null;
     const hint=$('machineHint');
     try {
-      const tokens=input.value.trim().split(/[\s,，]+/);
-      if(!tokens[0] || tokens.length>64) throw Error('请输入 1～64 条机器码');
-      const words=tokens.map((t,i)=>{
-        if(!/^(0x[0-9a-f]+|\d+)$/i.test(t) || Number(t)>0xffffffff)
-          throw Error('第 '+(i+1)+' 条需要 32 位无符号十进制或 0x 十六进制');
-        return Number(t);
-      });
+      const {words,lines,image}=Assembler.assemble(input.value,Resolution.sample);
       const a=address.valueAsNumber;
       if(!Number.isInteger(a)||a!==-1&&(a<0||a>252||a%4)) throw Error('DMEM 地址填 −1 或 0～252 的 4 的倍数');
-      draft={choice:1,words,address:a};
-      const prefix=input.value.slice(0,input.selectionStart).trimStart();
-      const pos=Math.max(0,Math.min(words.length-1,prefix.split(/[\s,，]+/).length-1));
-      hint.textContent=(dirty?'草稿 · ':'')+words.length+'/64 条 ｜ I'+(pos+1)+'  '+Sim.decode(words[pos]);
+      draft={choice:1,words,address:a,image};
+      const line=input.value.slice(0,input.selectionStart).split('\n').length;
+      const pos=lines.findIndex(n=>n>=line);
+      const i=pos<0?words.length-1:pos;
+      hint.textContent=(dirty?'草稿 · ':'')+words.length+'/64 ｜ I'+(i+1)+' '+hex(words[i])+' '+Sim.decode(words[i]);
     }catch(e){hint.textContent=e.message}
     hint.classList.toggle('bad',!draft);
     statusText();
@@ -105,6 +102,21 @@ const machine = (() => {
     const imageDemo=picture.matches(draft);
     run({...draft,editor:true,offline,imageDemo});
   }
+  function setSource(source){
+    input.value=source;
+    input.setSelectionRange(0,0);
+    input.scrollTop=0;
+    dirty=true;
+    validate();
+    input.focus();
+  }
+  $('sizeProgram').onclick=()=>{
+    address.value=-1;
+    setSource(Resolution.source);
+  };
+  $('expandAsm').onclick=()=>{
+    if(draft)setSource(draft.words.map(w=>Sim.decode(w)).join('\n'));
+  };
   input.oninput=address.oninput=()=>{dirty=true;validate()};
   input.onkeyup=input.onclick=validate;
   input.onkeydown=e=>{

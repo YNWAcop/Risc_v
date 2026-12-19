@@ -1,17 +1,21 @@
 const picture = (() => {
   let bits=Pixels.heart.slice();
-  let program;
+  let program, rowView=false;
   function draw(id, values) {
     const canvas=$(id);
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#0c1722';
     ctx.fillRect(0,0,192,192);
+    const size=Math.sqrt(values.length), step=192/size;
     values.forEach((v,i)=>{
       ctx.fillStyle=v?(id==='inputPic'?'#ff887c':'#71e8cd'):'#203445';
-      ctx.fillRect(i%8*24+1,Math.floor(i/8)*24+1,22,22);
+      ctx.fillRect(i%size*step+1,Math.floor(i/size)*step+1,step-2,step-2);
     });
   }
   function preview() {
+    rowView=false;
+    $('picTitle').textContent='8 × 8　像素描边';
+    $('inputPic').parentElement.lastChild.textContent='输入 · 点击内部格修改';
     program=Pixels.compile(bits);
     draw('inputPic',bits);
     draw('outputPic',bits.map(()=>0));
@@ -21,7 +25,7 @@ const picture = (() => {
       Sim.decode(w).padEnd(24)+'  '+program.notes[i]).join('\n');
   }
   $('inputPic').onclick=e=>{
-    if(busy)return;
+    if(busy||rowView)return;
     const x=Math.floor(e.offsetX*8/e.target.clientWidth);
     const y=Math.floor(e.offsetY*8/e.target.clientHeight);
     if(x<1||x>6||y<1||y>6)return;
@@ -29,8 +33,12 @@ const picture = (() => {
     preview();
   };
   $('restorePic').onclick=()=>{if(!busy){bits=Pixels.heart.slice();preview();}};
-  $('runPic').onclick=()=>run({...program,imageDemo:true});
+  $('runPic').onclick=()=>{
+    if(rowView)preview();
+    run({...program,imageDemo:true});
+  };
   function display(r,hw) {
+    if(rowView)preview();
     const upper=r.memory.find(m=>m.address===80)?.value;
     if(upper==null || r.words.join()!==program.words.join()) throw Error('回读地址或机器码与原图不匹配');
     const output=[upper,r.x12].flatMap(word=>Array.from({length:32},(_,i)=>word>>>(31-i)&1));
@@ -41,5 +49,27 @@ const picture = (() => {
     $('title').textContent='图像描边 · 3×3 卷积';
   }
   preview();
-  return {display,current:()=>program,matches:args=>args.address===80 && args.words.join()===program.words.join()};
+  function showRows(r,hw,image){
+    const output=Resolution.unpack(r);
+    const n=Math.sqrt(output.length);
+    if(image && image.size!==n)throw Error('输出尺寸与 .image 不一致');
+    rowView=true;
+    $('picTitle').textContent=n+' × '+n+'　按行描边';
+    $('inputPic').parentElement.lastChild.textContent='输入 · 由汇编装载';
+    const input=Array.from({length:n*n},(_,i)=>{
+      const row=Math.floor(i/n);
+      const word=r.memory.find(m=>m.address===4*(row>>1));
+      if(!word)throw Error('缺少输入行，请检查 v2 固件');
+      return word.value>>>((row%2)*16+i%n)&1;
+    });
+    draw('inputPic',input);
+    draw('outputPic',output);
+    const wrong=output.filter((bit,i)=>{
+      const inside=input[i]&&input[i-1]&&input[i+1]&&input[i-n]&&input[i+n];
+      return bit!==Number(input[i]&&!inside) || (image && input[i]!==image.bits[i]);
+    }).length;
+    $('picResult').textContent=(hw?'实板':'离线')+' · '+(wrong?wrong+' 像素与参考不同':'PASS · '+output.length+' 像素')+' · DMEM[128…'+(128+4*(n-1))+']';
+    $('picListing').textContent=r.words.map((w,i)=>'I'+(i+1)+'  '+hex(w)+'  '+Sim.decode(w)).join('\n');
+  }
+  return {display,showRows,current:()=>program,matches:args=>args.address===80 && args.words.join()===program.words.join()};
 })();

@@ -11,6 +11,7 @@ function status(){
  $('connect').classList.toggle('connected', link.connected);
  $('linkState').textContent=link.connected?'已连接 · 下一次运行将发送到板端':'未连接 · 可离线演示或导入串口文本';
  $('configure').disabled=busy;
+ $('predictMode').disabled=busy;
  $('runPic').disabled=busy;
  $('restorePic').disabled=busy;
  $('runPic').textContent=link.connected?'发送到开发板 · 描边':'离线描边';
@@ -39,7 +40,7 @@ function explain(f){
  if(f.stages[2]!=null)for(const [key,v] of [['A',f.fwdA],['B',f.fwdB]])if(v===1||v===2){
    const src=v===2?'MEM':'WB';title='数据前递';why.push(src+' → EX.'+key+'（选择码 '+v+'）');arrow(v===2?695:890,key==='A'?480:525,key==='A'?17:36,v===2?colors[3]:colors[4],key);
  }
- if(f.jump){title='跳转生效';why.unshift('译码级改变取指地址，丢弃顺序路径的下一条指令');arrow(300,100,25,colors[1],'PC')}
+ if(f.jump){title='跳转生效';why.unshift('译码级改变取指地址，清除错误路径的取指');arrow(300,100,25,colors[1],'PC')}
  if(f.stall){title='暂停一拍';why.unshift('译码依赖尚未就绪，保持取指与译码，下一拍 EX 插入气泡');arrow(300,100,25,colors[2],'HOLD')}
  const step=branchStep(f,1)||branchStep(f,0);
  if(step){
@@ -66,7 +67,7 @@ function render(){
  const f=data.frames[cycle],n=data.frames.length;
  machine.follow(f,cycle+1);
  $('cycle').textContent=f.cycle;$('total').textContent=data.stats.cycles;$('seek').max=n-1;$('seek').value=cycle;
- $('seek').setAttribute('aria-valuetext', '第 ' + (cycle + 1) + ' 拍，共 ' + n + ' 拍');
+ $('seek').setAttribute('aria-valuetext', '第 ' + f.cycle + ' 拍，共 ' + data.stats.cycles + ' 拍');
  $('prev').disabled=!cycle;$('next').disabled=cycle===n-1;
  const moving=previousData===data&&cycle===previous+1,prior=data.frames[previous];previous=cycle;previousData=data;
  const previousFrame = data.frames[cycle - 1];
@@ -143,20 +144,24 @@ function show(r,c,src,start=0,args){
 }
 async function run(args){
  if(busy)return;stop();busy=true;status();const hw=link.connected && !args.offline;
- if(args.imageDemo) $('picResult').textContent='运行中…';
+ if(args.imageDemo||args.image) $('picResult').textContent='运行中…';
  try{
    if(args.choice===1){
      args.predict=$('predictMode').value==='dynamic';
      args.extended=$('predictMode').value!=='legacy';
    }
+   if(hw && args.image && !args.extended)throw Error('分辨率程序需要 v2 固件');
    notice(hw?'等待板端回传，当前画面仍为上一次记录…':'');const r=hw?await link.run(args):Sim.run(args);
  if(r){
+   if(hw && args.words && args.words.join()!==r.words.join()) throw Error('板端回显与发送程序不同');
    if(hw && args.extended && !r.predictor)throw Error('请加载配套 v2 位流和 ELF');
    show(r,args.choice,hw?'开发板串口 · 实测回放':'离线模拟 · 无需开发板',0,args);
    if(args.imageDemo) picture.display(r,hw);
+   else if(args.editor && (args.image || (r.x12>=0x5204 && r.x12<=0x5210 && r.memory.some(m=>m.address===128))))
+     picture.showRows(r,hw,args.image);
  }
  else {await link.close();notice('已发送退出命令。再次使用前请重新启动板端应用。')}
- }catch(e){if(args.imageDemo) $('picResult').textContent=e.message;notice(e.message)}finally{busy=false;status()}
+ }catch(e){if(args.imageDemo||args.image) $('picResult').textContent=e.message;notice(e.message)}finally{busy=false;status()}
 }
 const menu = ExperimentMenu.mount({names, connected: () => link.connected, execute: run});
 for (const id of [14, 15, 16, 12]) {

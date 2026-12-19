@@ -479,6 +479,11 @@ int main(void)
                 tag = receive_word();
                 if (tag >= 0x5204 && tag <= 0x5210) {
                     unsigned int row;
+                    for (row = 0; row < (tag & 255); row += 2) {
+                        u32 input;
+                        if (read_dmem(2 * row, &input) != 0) break;
+                        printf("DMEM[0x%02X] = %lu\r\n", 2 * row, (unsigned long)input);
+                    }
                     for (row = 0; row < (tag & 255); ++row) {
                         unsigned int addr = 128 + 4 * row;
                         u32 word;
