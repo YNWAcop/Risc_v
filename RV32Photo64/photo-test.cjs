@@ -1,0 +1,35 @@
+const {chromium}=require('playwright'),assert=require('node:assert'),fs=require('fs')
+;(async()=>{const b=await chromium.launch({channel:'msedge',headless:true})
+try{const p=await b.newPage({viewport:{width:1440,height:980}})
+p.setDefaultTimeout(4200)
+p.on('pageerror',e=>console.error(e.message))
+let real=process.argv.includes('--board')
+await p.goto(real?'http://127.0.0.1:8765/':require('url').pathToFileURL(process.cwd()+'/Live.html').href)
+await p.waitForFunction(()=>photo&&draft.includes(1))
+if(real)await p.waitForFunction(()=>live&&s.cap)
+ await p.setInputFiles('#file','chelsea.png');await p.waitForFunction(()=>photoName==='chelsea.png')
+ await p.selectOption('#dimension',{index:3});await p.click('#send');await p.waitForFunction(()=>!pending&&s.done&&s.pic===pack(draft))
+ assert.equal(await p.evaluate(()=>output()===reference(pack(draft))),true)
+ console.log('full',await p.innerText('#result'))
+ await p.click('#sample');await p.waitForFunction(()=>photoName.includes('欧洲'))
+await p.click('#restore');await p.waitForFunction(()=>s.pic===pack(Pixels.heart)&&s.img&&!s.done&&!pending)
+if(real){
+  await p.waitForFunction(()=>s.cap)
+  console.log('heart restored',await p.evaluate(()=>s.pic))
+ }
+ let records=[]
+for(let d=0;d<4;d++)for(let i of (d===3?[0,1,2,3,0]:[0,1,2,3])){
+ let n=8<<d
+ await p.selectOption('#dimension',{index:d})
+ await p.selectOption('#choice',{index:i})
+ await p.click('#send')
+ await p.waitForFunction(()=>!pending)
+ let out=await p.evaluate(()=>({live,mask:pack(draft),input:s.pic,result:output(),reference:reference(pack(draft)),cycles:s.c,stall:s.st,forward:s.f,jump:s.j,ack:s.ack,msg:$('message').textContent}))
+ console.log(out.cycles,out.stall,out.msg,out.result===out.reference);assert.equal(out.live,real);assert.equal(out.mask,out.input);assert.equal(out.result,out.reference);assert.equal(out.cycles,[20,19,18.5,18][i]*n*n+9);records.push(out)
+}
+if(real)fs.writeFileSync('实板记录.json',JSON.stringify(records,null,2))
+await p.screenshot({path:real?'实板照片测试.png':'../petQA.png',fullPage:true})
+await p.click('#compare');await p.click('#overlay')
+assert.match(await p.innerText('#showdata'),/4096 位全部一致/)
+if(real)await p.screenshot({path:'轮廓对照.png'})
+}finally{await b.close()}})()

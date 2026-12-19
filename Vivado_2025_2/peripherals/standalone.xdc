@@ -1,0 +1,6 @@
+set_property -dict {PACKAGE_PIN K17 IOSTANDARD LVCMOS33} [get_ports sysclk]
+create_clock -name sysclk -period 8 [get_ports sysclk]
+set_property -dict {PACKAGE_PIN V16 IOSTANDARD LVCMOS33} [get_ports led6_r]
+set_property -dict {PACKAGE_PIN F17 IOSTANDARD LVCMOS33} [get_ports led6_g]
+set_property -dict {PACKAGE_PIN M17 IOSTANDARD LVCMOS33} [get_ports led6_b]
+set_false_path -from [get_ports {sw[*] btn[*]}] -to [get_cells -hier -filter {NAME =~ *sync0_reg*}]

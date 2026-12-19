@@ -18,7 +18,7 @@ set_property -dict [list CONFIG.PCW_USE_M_AXI_GP0 {1} CONFIG.PCW_EN_CLK0_PORT {1
 create_bd_cell -type ip -vlnv xilinx.com:ip:axi_uartlite:2.0 axi_uartlite_0
 set_property -dict [list CONFIG.C_BAUDRATE {115200} CONFIG.C_DATA_BITS {8} CONFIG.C_USE_PARITY {0}] [get_bd_cells axi_uartlite_0]
 create_bd_cell -type ip -vlnv xilinx.com:ip:axi_interconnect:2.1 ps7_0_axi_periph
-set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {1}] [get_bd_cells ps7_0_axi_periph]
+set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {2}] [get_bd_cells ps7_0_axi_periph]
 create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst_ps7_0_50M
 # PS reset is active low. The unused active-high auxiliary input is tied low.
 set_property -dict [list CONFIG.C_EXT_RESET_HIGH {0} CONFIG.C_AUX_RESET_HIGH {1}] [get_bd_cells rst_ps7_0_50M]
@@ -38,6 +38,7 @@ connect_bd_net [get_bd_pins rst_ps7_0_50M/peripheral_aresetn] [get_bd_pins ps7_0
 connect_bd_net [get_bd_pins axi_uartlite_0/tx] [get_bd_pins fpga_top_dynamic_0/uart_rx]
 connect_bd_net [get_bd_pins fpga_top_dynamic_0/uart_tx] [get_bd_pins axi_uartlite_0/rx]
 assign_bd_address -offset 0x42C00000 -range 64K -target_address_space [get_bd_addr_spaces processing_system7_0/Data] [get_bd_addr_segs axi_uartlite_0/S_AXI/Reg]
+source [file join $kit_dir peripherals gpio.tcl]
 validate_bd_design
 if {[get_property CONFIG.C_AUX_RESET_HIGH [get_bd_cells rst_ps7_0_50M]] ne "1"} {
     error "The inactive auxiliary reset must remain active high."
