@@ -1,0 +1,178 @@
+:root {
+  --ink: #132a33;
+  --muted: #50666f;
+  --edge: #cddbdc;
+  --paper: #f4f7f6;
+  --mint: #92edcc;
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+body {
+  background:linear-gradient(180deg,#e5eeeb 0,#edf2f0 36%,#f5f7f5 100%);
+  min-height:100vh; color:var(--ink);
+  font-family: "Segoe UI","Microsoft YaHei",sans-serif;
+}
+.wrap {width:min(1580px,calc(100% - clamp(24px,5vw,92px)))}
+.masthead {background:#10252e; color:#eff9f6; border-bottom:1px solid #25414a}
+.masthead .bar {padding:11px 0; min-height:58px}
+.masthead .brand {gap:12px; font:500 22px/1.04 "Segoe UI",sans-serif; letter-spacing:-.7px}
+.brand strong {font-weight:850}
+.brand span {color:#d1e5e2}
+.masthead .brand small {display:block; color:#a2bcc0; font-size:11px; line-height:1.4; margin-top:4px; letter-spacing:2px}
+.masthead button {font-size:14px; border:1px solid #3a5058; background:#1d333c; color:#e9f0ee; border-radius:7px; padding:7px 13px}
+.masthead button:hover {background:#2e464e; filter:none}
+.masthead #connect {background:var(--mint); color:#173e36; border-color:var(--mint)}
+.masthead #connect::before {content:""; width:7px; height:7px; display:inline-block; border-radius:50%; border:1.6px solid currentColor; margin-right:7px; vertical-align:1px}
+.masthead #connect.connected::before {background:currentColor}
+#notice {margin:10px 0 0}
+.studio-layout {
+  display:grid; grid-template-columns:clamp(180px,15vw,232px) minmax(0,1fr);
+  gap:14px; align-items:stretch; margin:16px 0 0;
+}
+.studio-layout .picker {
+  margin:0; padding:15px 11px 11px; background:#fcfdfc; border:1px solid var(--edge);
+  display:flex; align-items:stretch; flex-direction:column; flex-wrap:nowrap;
+  justify-content:flex-start; gap:8px; border-radius:14px; box-shadow:0 3px 9px #152f3a07;
+}
+.picker h2 {display:flex; align-items:center; gap:9px; padding:0 8px; color:#455e64; font-size:14px; letter-spacing:.04em}
+.picker h2::before {content:""; height:12px; width:3px; border-radius:2px; background:#188a73}
+.studio-layout .presets {display:grid; grid-template-columns:1fr; gap:3px}
+.studio-layout .presets button {
+  gap:10px; width:100%; min-width:0; border:1px solid transparent; padding:7px 8px;
+  border-radius:9px; background:transparent; color:#203b41;
+}
+.studio-layout .presets button.active {
+  background:#e5f4ed; color:#125646; border-color:#a7cebd;
+  box-shadow:inset 3px 0 #308b73;
+}
+.studio-layout .presets small {display:block; color:#536a6e; font-size:12px}
+.studio-layout .presets b {font-size:15px; font-weight:670}
+.studio-layout .preset-sign {height:27px; width:27px; background:#edf2f1; color:#54716f}
+.studio-layout .active .preset-sign {color:#166b55; background:#cbe8da}
+.studio-layout #configure {
+  width:100%; max-width:none; padding:7px 10px; margin-top:auto; justify-content:flex-start;
+  gap:9px; border:1px solid #d0ddda; color:#27483f; background:#f4f7f4; border-radius:7px;
+}
+#configure .catalog-icon,#configure span:last-child {color:#467b68}
+.studio-layout #configure span:last-child {margin-left:auto; display:inline}
+.hero {
+  position:relative; min-width:0; border-radius:15px; padding:16px 22px 12px;
+  background:radial-gradient(ellipse at 97% -25%,#24585c 0,transparent 52%),linear-gradient(110deg,#142a33,#142830 67%,#142e36);
+  border:1px solid #27464e; box-shadow:0 6px 17px #11323b18;
+}
+.hero .title {align-items:center; gap:15px}
+.run-heading {min-width:0}
+.record-line {display:flex; align-items:center; flex-wrap:wrap; gap:9px}
+.record-line .eyebrow {
+  display:inline-flex; align-items:center; gap:6px; border-radius:4px; padding:2px 7px;
+  background:#224149; border:1px solid #3d5962; color:#c2e1df; font:600 12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif; letter-spacing:.02em;
+}
+.record-line .eyebrow::before {content:""; width:6px; height:6px; border:1px solid currentColor; border-radius:50%}
+.record-line .eyebrow.measured {background:#174e40; border-color:#40866a; color:#9dedc3}
+.record-line .eyebrow.measured::before {background:currentColor}
+#programSize {font-size:12px; color:#b8cbcd}
+.hero button#unpin {border:1px solid #6b8b8f; background:#29474d; color:#d8eee7; border-radius:4px; font-size:12px; padding:1px 7px}
+.hero .title h1 {display:block; margin:5px 0 0; font-size:clamp(25px,2.15vw,36px); font-weight:700; line-height:1.2; letter-spacing:.04em}
+.hero .cycle {display:flex; align-items:center; gap:12px; font:16px var(--mono); color:#b8cdcf}
+.cycle-caption {font:12px "Microsoft YaHei",sans-serif; color:#b4c9c8}
+.hero .cycle b {font:550 clamp(32px,3vw,46px)/1 var(--mono); color:#eefcf7; letter-spacing:-.07em}
+.cycle-sep {margin:0 6px; color:#76908f}
+.diagram {
+  background:radial-gradient(#a8c9c71f .8px,transparent .9px) center/13px 13px;
+  margin:10px 0 0; scrollbar-width:thin;
+}
+.track {min-width:0}
+#stages {grid-template-columns:repeat(5,minmax(0,18%)); padding:2px 0}
+.hero .stage {
+  position:relative; display:flex; flex-direction:column; padding:9px 10px 7px; min-height:0;
+  overflow:visible; border-radius:8px; border:1px solid color-mix(in srgb,var(--c) 36%,#233940);
+  border-top:2px solid var(--c); background:linear-gradient(145deg,color-mix(in srgb,var(--c) 11%,#1b333e),#1b3038);
+}
+.hero .stage:hover,.hero .stage.chosen {filter:none; box-shadow:inset 0 0 0 2px var(--c)}
+.hero .stage.empty {border-color:#51666b; border-top-color:#718387; background:repeating-linear-gradient(135deg,#20343c 0 6px,#21363e 6px 7px)}
+.hero .stage:not(:last-child)::after {content:""; width:12%; left:101%; top:52%; height:1px; background:#839395}
+.hero .stage:not(:last-child)::before {content:""; position:absolute; left:111%; top:calc(52% - 2px); width:4px; height:4px; border:solid #839395; border-width:1px 1px 0 0; transform:rotate(45deg)}
+.stage-heading {display:flex; align-items:baseline; gap:6px; white-space:nowrap}
+.hero .stage b {font:700 16px/1 var(--mono); color:var(--c)}
+.hero .stage em {margin:0; font:12px/1.4 "Microsoft YaHei",sans-serif; color:#cadbdc}
+.hold-mark {margin-left:auto; color:#ffcd86; font:600 10px/1.3 "Microsoft YaHei",sans-serif}
+.hero .stage.holding {border-bottom-color:#c79653}
+.hero .stage code {display:flex; flex:1; flex-direction:column; gap:1px; margin:8px 0 6px; font:14px/1.3 var(--mono)}
+.stage code strong {font:650 clamp(18px,1.45vw,24px)/1.1 var(--mono); color:#f1f8f7}
+.stage code span {min-height:1.25em; overflow-wrap:anywhere; color:#cfdddd}
+.hero .stage.empty code {opacity:1}
+.stage.empty code strong {font:500 16px/1.2 "Microsoft YaHei",sans-serif; color:#a3b6b9}
+.hero .stage small {display:block; font:12px/1.35 var(--mono); color:#b4cbcd}
+.hero .stage .stage-symbol {position:absolute; right:9px; bottom:5px; width:39px; height:26px; color:var(--c); opacity:.55; pointer-events:none}
+.hero .stage.empty .stage-symbol {color:#a7bbbd; opacity:.43}
+.hero .stage code,.hero .stage small {position:relative}
+#arcs {height:35px}
+.hero .explain {min-height:29px; gap:9px; display:flex; align-items:center; font-size:13px}
+.explain strong {padding:3px 8px; border-radius:5px; background:#244b47; color:#a6eed4; font-size:13px}
+.explain strong.warn {background:#5c442a; color:#ffda94}
+#reason {color:#d5e2e1; line-height:1.5}
+.hero button#nextEvent {padding:4px 9px; font-size:12px; color:#d6e8e5; background:transparent; border:1px solid #4a6165; margin-left:auto}
+.hero .controls {gap:7px; border-color:#3a5055; padding-top:8px; margin-top:7px}
+.hero .controls button,.hero .controls select {background:#233a42; color:#eff5f3; border-color:#40575d; border-radius:6px; padding:4px 10px; min-height:30px}
+.hero button#play {background:#9beacb; border-color:#9beacb; color:#163b32; min-width:83px}
+.hero #seek {appearance:none; margin:0 8px; height:6px; border-radius:3px; background:linear-gradient(to right,#88d8bd 0 var(--progress),#425960 var(--progress) 100%)}
+#seek::-webkit-slider-thumb {appearance:none; width:13px; height:13px; border-radius:50%; background:#d6fff0; border:2px solid #65b69b; box-shadow:0 0 0 2px #17312f}
+kbd {padding:1px 5px; background:#f8faf9; border:1px solid #c9d6d4; border-radius:4px; font:12px var(--mono)}
+@media(min-width:1650px) {
+  .hero {padding:20px 28px 16px}
+  .hero .stage {padding:12px 15px}
+  .studio-layout .presets button {padding:10px}
+}
+@media(max-width:1100px) {
+  .studio-layout {grid-template-columns:minmax(0,1fr); gap:8px; margin-top:9px}
+  .studio-layout .picker {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; padding:4px; border-radius:10px}
+  .studio-layout .picker h2 {display:none}
+  .studio-layout .presets {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .studio-layout .presets button {padding:5px 7px}
+  .studio-layout .presets small {display:none}
+  .studio-layout #configure {margin:0; width:auto}
+}
+@media(max-width:880px) {
+  .hero .stage .stage-symbol {display:none}
+}
+@media(max-width:680px) {
+  .wrap {width:calc(100% - 16px)}
+  .masthead .bar {min-height:0; padding:8px 0; gap:6px}
+  .masthead .brand {font-size:17px; gap:6px}
+  .masthead .brand small {font-size:10px; letter-spacing:.5px}
+  .lab-logo {width:30px; height:30px}
+  .masthead button {padding:5px 7px; font-size:12px}
+  .masthead .actions {gap:4px}
+  .studio-layout .presets {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-layout .presets b {font-size:13px}
+  .studio-layout .preset-sign {width:24px; height:24px}
+  .studio-layout #configure {flex-direction:column; justify-content:center; align-items:center; max-width:78px; padding:5px 8px; gap:0}
+  .studio-layout #configure span:last-child {display:none}
+  .hero {padding:12px 9px 10px}
+  .hero .cycle {display:block; text-align:right}
+  .hero .cycle b {font-size:28px}
+  .hero .cycle .cycle-caption {font-size:10px}
+  .hero .title h1 {font-size:23px}
+  #stages {grid-template-columns:repeat(5,minmax(0,19%))}
+  .hero .stage {padding:6px 3px; min-height:0; border-radius:5px}
+  .hero .stage::before,.hero .stage::after {display:none}
+  .stage-heading {display:block}
+  .hero .stage b {font-size:14px}
+  .hero .stage em {display:block; font-size:11px}
+  .hero .stage code {margin:8px 0 5px}
+  .stage code strong,.stage.empty code strong {font-size:14px}
+  .hero .stage small {font-size:10px; white-space:normal; line-height:1.25}
+  .stage code span,.hold-mark {display:none}
+  .hero .explain {display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center}
+  .hero #event {justify-self:start}
+  .hero #reason {grid-row:2; grid-column:1/-1}
+  .hero #nextEvent {grid-column:2; grid-row:1}
+  .hero .controls {gap:6px}
+  .hero #speed {margin-left:auto}
+  .hero #seek {order:2; flex-basis:100%; min-width:0; margin:6px 2px 4px}
+  #arcs text {display:none}
+}
+@media(max-width:370px) {
+  .masthead .bar {flex-wrap:wrap}
+  .masthead .brand small {display:none}
+  .hero .controls button,.hero .controls select {padding:4px 6px}
+}

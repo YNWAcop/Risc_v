@@ -1,0 +1,15 @@
+.Xil/
+*.runs/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.sim/
+.metadata/
+__pycache__/
+*.jou
+*.log
+*.backup.*
+~$*
+dfx_runtime.txt
+Vivado_2025_2/hw_2025_2/*.gen/sources_1/bd/design_1/ipshared/
+ImageDemo/RV32-Image.html

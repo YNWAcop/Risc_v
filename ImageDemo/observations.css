@@ -1,0 +1,60 @@
+/* Shared paper surfaces for the timing and memory instruments. */
+#stats {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.28fr);
+  margin:14px 0; padding:0; gap:0; overflow:hidden;
+  background:#fbfcfa; border:1px solid var(--edge); border-radius:13px;
+}
+#stats > div {padding:12px clamp(10px,1.5vw,24px); border:0}
+#stats > div + div {border-left:1px solid #dbe4e0}
+#stats small {display:block; color:#4f6867; font-size:12px; font-weight:600; line-height:1.5}
+#stats b {margin-top:2px; color:#173c3a; font:600 clamp(20px,1.75vw,29px)/1.15 var(--mono); letter-spacing:-.05em; font-variant-numeric:tabular-nums}
+#stats > div:last-child {background:#ecf3ef}
+#stats b.ok {color:#14705a}
+#stats b.bad {color:#ab3838}
+.grid {gap:14px}
+.grid > .panel {
+  background:#fdfefc; border:1px solid var(--edge); border-radius:14px;
+  box-shadow:0 2px 8px #1f3a3208; padding:clamp(12px,1.1vw,19px);
+}
+.panel .head {gap:9px; align-items:center; margin-bottom:12px}
+.panel h2 {display:flex; align-items:center; gap:8px; color:#203b3c; font-size:17px; letter-spacing:.02em}
+.panel h2::before {content:""; height:14px; width:3px; border-radius:2px; background:#258569}
+.panel .tabs {padding:3px; gap:2px; border:1px solid #d5e0dc; border-radius:8px; background:#eef3ef}
+.panel .tabs button {border:0; border-radius:5px; padding:4px 9px; font-size:12px; font-weight:600; color:#45615e; line-height:1.6}
+.panel .tabs button:hover {background:#dae7df; color:#203c37; filter:none}
+.panel .tabs button.active {background:#204943; color:#f0faf5; box-shadow:0 1px 3px #16383122}
+.panel button:focus-visible,.panel input:focus-visible {outline:2px solid #178165; outline-offset:2px}
+#memory {scrollbar-width:thin; scrollbar-color:#a5bbb2 #f4f7f4}
+#memory .detail {
+  background:#193b3a; color:#ebf5ef; padding:10px 13px;
+  border:1px solid #254b48; border-radius:8px; font:13px/1.7 var(--mono);
+  font-variant-numeric:tabular-nums;
+}
+#memory .detail input {width:5.5em; padding:3px 6px; color:#f4fff9; background:#102c2c; border:1px solid #6e9389; border-radius:4px; font:inherit}
+#memory .detail button {margin-left:2px; background:#bcead6; border:0; color:#193d34; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:650}
+.panel .note,#trace .rv-note {color:#526c67; font-size:12px; line-height:1.6}
+#memory .word {background:transparent; color:#1d3b39; font:13px/1.4 var(--mono); border-bottom:1px solid #dae4df; padding:8px}
+#memory button.word:hover {background:#f1f6f1; filter:none}
+#memory .word.sel {background:#e4f3eb; box-shadow:inset 3px 0 #23856a}
+#memory .word small {margin-top:1px; font-size:11px; color:#587169}
+#memory .word i {color:#1d715d; font:600 12px/1.4 var(--mono)}
+#trace .rv-pane {border-color:#d2dfd8; border-radius:8px; background:#fcfdfb; scrollbar-color:#abbbb3 #f3f6f2}
+#trace .rv-label {background:#f9fbf8; box-shadow:1px 0 #d6e0da,6px 0 10px -8px #678076}
+#trace .rv-axis,#trace .rv-axis .rv-label {background:#edf3ee; border-color:#d4dfd8}
+#trace .rv-head,#trace .rv-name span {color:#49645a}
+#trace .rv-name {border-color:#e1e9e2}
+#trace .rv-active {background:#e5f3eb}
+#trace .rv-marker {border-inline-color:#279674; background:#37a87b12}
+#trace .rv-pane:focus-visible {outline-color:#178165}
+@media (max-width:700px) {
+  #stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #stats > div {padding:8px 10px}
+  #stats > div:nth-child(4) {border-left:0}
+  #stats > div:nth-child(n+4) {border-top:1px solid #dbe4e0}
+  .panel .head {row-gap:7px}
+}
+@media (min-width:900px) and (max-height:800px) {
+  #stats {margin:9px 0}
+  #stats > div {padding-top:7px; padding-bottom:7px}
+  .panel .head {margin-bottom:7px}
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="ASCII"?>
+<sdkproject:SdkProject xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:sdkproject="http://www.xilinx.com/sdkproject" name="riscv_1207_app" location="@WORKSPACE@/riscv_1207_app" platform="@WORKSPACE@/riscv_platform/export/riscv_platform/riscv_platform.xpfm" platformUID="xilinx:zybo-z7-10::0.0(custom)" systemProject="riscv_ps_app_system" sysConfig="riscv_platform" runtime="C/C++" cpu="standalone_domain" cpuInstance="ps7_cortexa9_0" os="standalone" mssSignature="4f1a19b7cef21f0dc0ea2f62cc56e755">
+  <configuration name="Debug" id="xilinx.gnu.armv7.exe.debug.852012129" dirty="true">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <configuration name="Release" id="xilinx.gnu.armv7.exe.release.120059121" dirty="true">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <template appTemplateName="empty_application"/>
+</sdkproject:SdkProject>

@@ -1,0 +1,55 @@
+dialog::backdrop,#form::backdrop {background:#0a1c27b8; backdrop-filter:blur(4px)}
+#form,#guide,#consoleBox {
+  color:#122c34; border:1px solid #a6bab6; border-radius:15px;
+  box-shadow:0 28px 95px #061c2966,0 2px 8px #091d281a;
+}
+#form {width:min(890px,calc(100vw - 32px))}
+.catalog-head,.catalog-groups {background:#142c34; color:#edf6f2}
+.catalog-head {padding:18px 25px 10px}
+.catalog-head h2 {font-size:25px; letter-spacing:.04em}
+.catalog-head .close-menu {background:#26434b; border:1px solid #435c60; color:#d5e9e5}
+.catalog-head .close-menu:hover {background:#36565b}
+.catalog-groups {gap:18px; border-bottom:0}
+.catalog-groups button {color:#b4caca; font-weight:550; padding-bottom:11px}
+.catalog-groups button:hover {color:#fff; filter:none}
+.catalog-groups button[aria-pressed="true"] {color:#a9f3d4; border-color:#8cddbe}
+.catalog-body {grid-template-columns:minmax(215px,.78fr) minmax(0,1.55fr)}
+.experiment-list {background:linear-gradient(90deg,#eef4f1,#f3f6f4); padding:16px 12px}
+.experiment-item {grid-template-columns:52px 1fr 16px; min-height:43px; gap:9px}
+.opcode {text-align:center; padding:3px 2px; border:1px solid #d3ded9; border-radius:4px; color:#3d615a; background:#f9fbf9}
+.experiment-item[aria-pressed="true"] {background:#e4f3eb; border-color:#a5caba}
+.experiment-item[aria-pressed="true"] .opcode {background:#215545; border-color:#215545; color:#e3f7e8}
+.experiment-detail {padding:22px 26px; background:#fff}
+.experiment-meta {color:#486963; font-size:12px; letter-spacing:.05em}
+.experiment-detail h3 {margin:3px 0 7px; font-size:27px; letter-spacing:.02em}
+#experimentHint {line-height:1.7; color:#455e64}
+.program-preview {padding:12px 15px; background:linear-gradient(115deg,#172e37,#17393d); border:1px solid #2b4a4e}
+.program-head {border-bottom-color:#405b5b}
+#programLines {font:14px/1.7 var(--mono); color:#def4ea}
+.instruction-offset {color:#9ebcb7}
+.stage-preview > div {border-radius:4px; padding:6px 8px}
+.stage-preview b {font:700 15px/1.5 var(--mono)}
+.catalog-foot {background:#f5f8f6; padding:12px 24px}
+#run {background:#1c614e; color:#fff; border:1px solid #115640; box-shadow:0 2px 4px #1344341f}
+#run:disabled {box-shadow:none}
+#consoleBox,#guide {padding:24px; background:#f9fcfa}
+#consoleBox h2,#guide h2 {font-size:22px; padding-bottom:10px; border-bottom:2px solid #c4dcd2}
+#consoleBox p,#guide p {color:#40595e; line-height:1.7}
+#consoleBox #linkState {color:#1c604d; font-weight:650}
+#consoleBox #log {padding:13px 15px; background:#142d35; color:#b9ead8; border:1px solid #456260; border-radius:8px; font:14px/1.65 var(--mono)}
+#consoleBox textarea::placeholder {color:#aec4c5}
+#consoleBox .actions,#guide [data-close] {margin-top:10px}
+#consoleBox #ioError {margin:0; color:#a53430}
+#consoleBox #ioError:not(:empty) {margin-top:8px}
+@media(max-width:680px) {
+  #form {width:calc(100vw - 14px)}
+  .catalog-head {padding:13px 14px 5px}
+  .catalog-groups {gap:2px}
+  .catalog-groups button {padding:8px 5px}
+  .experiment-list {padding:8px 9px}
+  .experiment-item {grid-template-columns:auto 1fr; gap:5px; min-height:36px; padding:4px}
+  .opcode {padding:2px 3px; font-size:10px}
+  .experiment-detail {padding:14px}
+  .experiment-detail h3 {font-size:22px}
+  .catalog-foot,#consoleBox,#guide {padding:12px}
+}

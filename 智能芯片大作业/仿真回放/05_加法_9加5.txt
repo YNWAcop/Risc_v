@@ -1,0 +1,52 @@
+Waiting for PL startup...
+PL ready.
+
+RISC-V demonstration menu
+ 0 Exit                 1 Raw machine code (1..64 instructions)
+ 2 AND  3 OR  4 NOR    5 ADD   6 SUB   7 SLL   8 SRL
+ 9 SLT 10 ADDI 11 LW/SW 12 BEQ 13 J
+14 Two calculations (6 instructions)
+15 Load-use stall  16 Forwarding and memory
+Select a number:
+First operand (0..2047):
+Received 9.
+Second operand (0..2047):
+Received 5.
+Inputs: x1 -> DMEM[4], x2 -> DMEM[8]; result: x12 -> DMEM[0].
+Loading 6 instructions (24 bytes).
+  I1 at IMEM byte address 0: 9437331 (0x00900093)
+  I2 at IMEM byte address 4: 5243155 (0x00500113)
+  I3 at IMEM byte address 8: 1057315 (0x00102223)
+  I4 at IMEM byte address 12: 2106403 (0x00202423)
+  I5 at IMEM byte address 16: 2131507 (0x00208633)
+  I6 at IMEM byte address 20: 12591139 (0x00C02023)
+x12 = 14 (signed 14), expected 14: PASS
+DMEM[0x00] = 14, expected 14: PASS
+cycles = 11
+stalls = 0
+forwarded operands = 3
+redirects = 0
+retired instructions = 6
+First 11 CPU cycles (stage values are zero-based instruction indexes):
+cycle | IF ID EX MEM WB | stall fwdA fwdB jump
+    1 |  0  -  -  -  - |   0     0     0     0
+    2 |  1  0  -  -  - |   0     0     0     0
+    3 |  2  1  0  -  - |   0     0     0     0
+    4 |  3  2  1  0  - |   0     0     0     0
+    5 |  4  3  2  1  0 |   0     0     1     0
+    6 |  5  4  3  2  1 |   0     0     1     0
+    7 |  -  5  4  3  2 |   0     0     0     0
+    8 |  -  -  5  4  3 |   0     0     2     0
+    9 |  -  -  -  5  4 |   0     0     1     0
+   10 |  -  -  -  -  5 |   0     0     0     0
+   11 |  -  -  -  -  - |   0     0     0     0
+Input A DMEM[4] = 9, expected 9: PASS
+Input B DMEM[8] = 5, expected 5: PASS
+
+RISC-V demonstration menu
+ 0 Exit                 1 Raw machine code (1..64 instructions)
+ 2 AND  3 OR  4 NOR    5 ADD   6 SUB   7 SLL   8 SRL
+ 9 SLT 10 ADDI 11 LW/SW 12 BEQ 13 J
+14 Two calculations (6 instructions)
+15 Load-use stall  16 Forwarding and memory
+Select a number:

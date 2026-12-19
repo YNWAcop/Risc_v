@@ -1,0 +1,49 @@
+Waiting for PL startup...
+PL ready.
+
+RISC-V demonstration menu
+ 0 Exit                 1 Raw machine code (1..64 instructions)
+ 2 AND  3 OR  4 NOR    5 ADD   6 SUB   7 SLL   8 SRL
+ 9 SLT 10 ADDI 11 LW/SW 12 BEQ 13 J
+14 Two calculations (6 instructions)
+15 Load-use stall  16 Forwarding and memory
+Select a number:
+How many machine-code instructions (1..64):
+Received 4.
+Instruction 1, unsigned decimal (0..4294967295):
+Instruction 2, unsigned decimal (0..4294967295):
+Instruction 3, unsigned decimal (0..4294967295):
+Instruction 4, unsigned decimal (0..4294967295):
+Loading 4 instructions (16 bytes).
+  I1 at IMEM byte address 0: 7340179 (0x00700093)
+  I2 at IMEM byte address 4: 1057315 (0x00102223)
+  I3 at IMEM byte address 8: 4202755 (0x00402103)
+  I4 at IMEM byte address 12: 2164275 (0x00210633)
+x12 = 14 (signed 14)
+cycles = 10
+stalls = 1
+forwarded operands = 3
+redirects = 0
+retired instructions = 4
+First 10 CPU cycles (stage values are zero-based instruction indexes):
+cycle | IF ID EX MEM WB | stall fwdA fwdB jump
+    1 |  0  -  -  -  - |   0     0     0     0
+    2 |  1  0  -  -  - |   0     0     0     0
+    3 |  2  1  0  -  - |   0     0     0     0
+    4 |  3  2  1  0  - |   0     0     2     0
+    5 |  -  3  2  1  0 |   1     0     0     0
+    6 |  -  3  -  2  1 |   0     0     0     0
+    7 |  -  -  3  -  2 |   0     1     1     0
+    8 |  -  -  -  3  - |   0     0     0     0
+    9 |  -  -  -  -  3 |   0     0     0     0
+   10 |  -  -  -  -  - |   0     0     0     0
+Optional DMEM byte address to inspect (0..252, multiple of 4; -1 skip):
+DMEM[0x04] = 7
+
+RISC-V demonstration menu
+ 0 Exit                 1 Raw machine code (1..64 instructions)
+ 2 AND  3 OR  4 NOR    5 ADD   6 SUB   7 SLL   8 SRL
+ 9 SLT 10 ADDI 11 LW/SW 12 BEQ 13 J
+14 Two calculations (6 instructions)
+15 Load-use stall  16 Forwarding and memory
+Select a number:
