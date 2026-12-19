@@ -1,0 +1,18 @@
+const {chromium}=require('playwright'),assert=require('node:assert')
+;(async()=>{const b=await chromium.launch({channel:'msedge',headless:true})
+try{const p=await b.newPage({viewport:{width:1440,height:1050}})
+p.on('pageerror',e=>console.error(e.message))
+await p.goto('http://127.0.0.1:8765/')
+await p.waitForFunction(()=>live&&s.cap&&photo,{},{timeout:4000})
+console.log(await p.evaluate(()=>[s.sw,s.page,s.key,s.led,pack(prepared[0]),s.pic.slice(0,16),sz(),dim(s.pic),s.pic===pack(draft)]))
+await p.screenshot({path:'当前按键.png',fullPage:true})
+await p.click('#connect')
+await p.selectOption('#dimension',{index:3})
+await p.click('#load')
+await p.waitForFunction(()=>!pending)
+await p.evaluate(()=>{s.sw=3;press(3)})
+for(let n of [8,16,32,64]){
+ let data=await p.evaluate(()=>{press(2);return [dim(s.pic),s.led,sz(),pack(draft)===s.pic]})
+ console.log(data);assert.deepEqual(data,[n,n/8,n,true])
+}
+}finally{await b.close()}})()

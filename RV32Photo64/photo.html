@@ -1,0 +1,24 @@
+<style>
+#pet{margin:0 0 14px;padding:15px 20px;display:grid;grid-template-columns:216px 130px 1fr;gap:18px;align-items:center}
+#preview{width:100%;height:142px;object-fit:contain;cursor:crosshair;background:#f0f5f7;border-radius:8px;touch-action:none}
+#pet .grid{width:114px;gap:2px}#pet .grid i{cursor:pointer}
+#pet label{font-size:14px;white-space:nowrap}input{vertical-align:middle;accent-color:#007c70}
+#pet button,#pet select{font:inherit;padding:7px 10px;border-radius:7px}#pet select{background:white;color:#153149;border:1px solid #ced9df}
+#pet fieldset{border:none;margin:0;padding:0;min-width:0}#pet nav{justify-content:flex-start;gap:7px;margin:7px 0}#message{color:#02685e;font-size:14px}#pet small{display:block}#candidate{text-align:center}
+@media(max-width:1000px){#pet{grid-template-columns:1fr 1fr}#pet fieldset{grid-column:span 2}}
+#pet .grid.wide,.grid.wide{display:grid;grid-template-columns:repeat(32,1fr);gap:0;background:#edf2f5;border-radius:5px;overflow:hidden}
+.grid.wide{width:clamp(128px,14vw,256px)}.grid.wide i{border-radius:0;background:#edf2f5}.grid.wide i.active{background:#08796e}.grid.wide i.focus{position:relative;background:#ffcb91;outline:1px solid #fb8c28}.grid.wide i.active.focus{background:#ac4000}
+#pet .grid.wide{width:128px}#pet{grid-template-columns:216px 140px 1fr}
+@media(max-width:1000px){#pet{grid-template-columns:1fr 1fr}}
+#showcase{width:min(1240px,96vw);border:0;border-radius:16px;color:#17364b;padding:22px}
+#showcase::backdrop{background:#071a2bdd}#trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center;margin:18px 0}#trio canvas{width:100%;height:auto;border-radius:10px;background:#f2f6f7;display:block;margin:8px auto}
+@media(max-width:680px){#trio{grid-template-columns:1fr}}
+</style>
+<section id=pet>
+<div><canvas id=preview width=432 height=284></canvas><small id=caption>点击照片定位取样区域</small><small style="font-size:11px">示例 © Heikki Siltala / catza.net<br><a href="https://commons.wikimedia.org/wiki/File:EUR_cat_transparent.png" target="_blank" rel="noopener">YukiKoKo 去背</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></small></div>
+<div id=candidate></div>
+<fieldset id=controls><nav><h2>照片输入</h2><select id=dimension aria-label="下发分辨率"><option>8×8</option><option>16×16</option><option>32×32</option><option selected>64×64</option></select><button id=upload>选择照片</button><input type=file id=file accept="image/png,image/jpeg,image/webp" hidden><button id=sample>坐姿猫示例</button><button id=restore>恢复心形</button></nav>
+<nav><label>范围 <input type=range id=zoom min=10 max=100 value=40></label><label>阈值 <input type=range min=0 max=255 value=118 id=threshold> <b id=val></b></label><label><input type=checkbox id=invert checked> 暗部为前景</label></nav>
+<nav><select id=choice><option>基础循环</option><option>指令调度</option><option>双倍展开</option><option>调度＋展开</option></select><button id=load>载入后按 BTN0</button><button id=send class=on>载入并运行</button><button id=compare>放大对照</button><button id=save>导出轮廓</button></nav>
+<div id=message>点击原图定位，点击预览格微调。只有载入后才会改变下方输入。</div></fieldset></section>
+<dialog id=showcase><div class=row><h2 id=showtitle></h2><button onclick="document.getElementById('showcase').close()">返回实验台</button></div><div id=trio><div>原图选区<canvas id=orig></canvas></div><div>二值输入<canvas id=binary></canvas></div><div id=outcell><span id=outlabel></span><canvas id=outline></canvas></div></div><div class=row><p id=showdata></p><button id=overlay>叠加在照片上</button></div><small id=credit></small></dialog>
