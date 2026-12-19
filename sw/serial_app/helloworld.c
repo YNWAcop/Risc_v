@@ -6,6 +6,12 @@
 #include "board_io.h"
 #endif
 
+#ifdef XPAR_XUARTLITE_0_BASEADDR
+#define UARTLITE_INIT_ARG XPAR_XUARTLITE_0_BASEADDR
+#else
+#define UARTLITE_INIT_ARG XPAR_AXI_UARTLITE_0_DEVICE_ID
+#endif
+
 #define MAX_INSTRUCTIONS 64
 #define CMD_LOAD_CODE 0x10
 #define CMD_RUN 0x20
@@ -211,6 +217,12 @@ static void show_results(int has_expected_x12, u32 expected_x12,
         stats[index] = receive_word();
     for (index = 0; index < 5; ++index)
         printf("%s = %lu\r\n", names[index], (unsigned long)stats[index]);
+#ifdef USE_BOARD_IO
+    /* 驱动 Zybo Z7-10 板载 LD3..0 显示事件并回读实时拨码开关 SW3..0 */
+    board_io_events(1u, stats[2], stats[1], stats[3]);
+    printf("Board GPIO SW = 0x%X\r\n",
+           (unsigned int)((*(volatile uint32_t *)BOARD_GPIO_BASE >> 4) & 0xFu));
+#endif
     if (run_command != CMD_RUN) {
         u32 counts[3];
         for (index = 0; index < 3; ++index) {
@@ -430,7 +442,7 @@ int main(void)
 {
     u32 program[MAX_INSTRUCTIONS];
     long choice;
-    if (XUartLite_Initialize(&uart, XPAR_AXI_UARTLITE_0_DEVICE_ID) != XST_SUCCESS) {
+    if (XUartLite_Initialize(&uart, UARTLITE_INIT_ARG) != XST_SUCCESS) {
         printf("AXI UART Lite initialization failed.\r\n");
         return 1;
     }

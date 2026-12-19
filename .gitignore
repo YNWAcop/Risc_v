@@ -17,9 +17,12 @@ __pycache__/
 ~$*
 dfx_runtime.txt
 
-# Vivado/Vitis 自动生成的超大冗余文档与中间文件
+# Vivado/Vitis/XSCT 自动生成的超大冗余文档与中间解包文件
 ps7_init.html
 ps7_init_gpl.c
 ps7_init_gpl.h
+board/*/ps7_init.c
+board/*/ps7_init.h
+board/serial/riscv_pipeline_2025.bit
 hw/serial_top/hw_2025_2/
 hw/panel64_top/project/
