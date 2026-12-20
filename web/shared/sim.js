@@ -117,6 +117,17 @@
   }
   function run(options){
     const [words,expected,checks]=build(options);
+    // Single-photo port: byte reads in a zero-padded 66×66 input and
+    // sequential SB writes to a separate output buffer starting at 0x2000.
+    const photo=options.photo;
+    let input,pixels;
+    if(photo){
+      const {n,bits}=photo;
+      if(!Number.isInteger(n)||n<8||n>64||bits.length!==n*n)throw Error('照片尺寸错误');
+      input=new Uint8Array(66*66);
+      for(let y=0;y<n;y++)input.set(bits.slice(y*n,(y+1)*n),67+y*66);
+      pixels=[];
+    }
     const instructions=words.map((w,i)=>({...unpack(w),pc:4*i}));
     const rf=Array(32).fill(0), mem=options.initialMemory?Array.from(options.initialMemory,u):Array(64).fill(0);
     // 兼容标准 64 字与 C 组 16/32/64 宽图仿真（66 / 258 / 1024 字）
@@ -129,7 +140,7 @@
     // are sampled even on an invalid EX cycle, but do not increment the counter.
     let exA=0,exB=0,latchedD=null;
     for(;;){
-      if(stats.cycles>=(options.wide?90000:4096))throw Error('离线演示已达到周期上限，请检查跳转或循环。');
+      if(stats.cycles>=(photo?2000000:options.wide?90000:4096))throw Error('离线演示已达到周期上限，请检查跳转或循环。');
       const fetch=instructions[pc/4]||null;
       const stages=[fetch,d,e,m,w].map(x=>x?x.pc/4:null);
       const empty=stages.every(x=>x===null);
@@ -162,7 +173,16 @@
       }
       let write=null,readAddress=null;
       let nextW=m;
-      if(m?.op===3){
+      if(photo && m?.op===3){
+        if(m.f!==4 || m.value>=input.length)throw Error('照片读取须用有效地址的 LBU');
+        readAddress=m.value;
+        nextW={...m,value:input[m.value]};
+      } else if(photo && m?.op===35){
+        if(m.f!==0 || m.value!==0x2000+pixels.length || pixels.length>=photo.n**2)
+          throw Error('照片输出须从 0x2000 连续执行 SB');
+        write={address:m.value,value:m.store&255};
+        pixels.push(write.value);
+      } else if(m?.op===3){
         readAddress=m.value&(options.wide?0xfffffffc:252);
         nextW={...m,value:load(mem[readAddress>>>2],m.value,m.f)};
       } else if(m?.op===35){
@@ -174,8 +194,11 @@
       const nextM=e?{...e,value:execute(e,read(e.rs),read(e.rt)),store:read(e.rt)}:null;
       stats.cycles++;stats.stalls+=stall;stats.redirects+=jump;stats.retired+=+!!w;
       if(e)stats.forwarded+=+(fwdA!==0)+(fwdB!==0);
-      frames.push({predicted,idPredicted:!!d?.predicted,actual,resolved,cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
-        registers:options.wide?null:rf.slice(),dmem:options.wide?null:mem.slice(),pc,wb:w?.rd?{rd:w.rd,value:w.value}:null});
+      // Mirror the board's 32-cycle trace window for large photo programs.
+      const frame={predicted,idPredicted:!!d?.predicted,actual,resolved,cycle:stats.cycles,stages,stall,fwdA,fwdB,jump,write,readAddress,
+        registers:photo||options.wide?null:rf.slice(),dmem:photo||options.wide?null:mem.slice(),pc,wb:w?.rd?{rd:w.rd,value:w.value}:null};
+      if(photo)frames[(stats.cycles-1)%32]=frame;
+      else frames.push(frame);
       if(empty)break;
       w=nextW;m=nextM;e=stall?null:d;
       if(!stall){
@@ -184,7 +207,11 @@
         else {d=fetch?{...fetch,predicted,nextPC}:null;if(fetch){latchedD=fetch;pc=nextPC;}}
       }
     }
-    return {words,frames,stats,predictor,x12:rf[12],expected,registers:rf,
+    if(photo){
+      if(pixels.length!==photo.n**2 || rf[12]!==photo.n)throw Error('照片输出不完整或 x12 边长错误');
+      frames.sort((a,b)=>a.cycle-b.cycle);
+    }
+    return {words,frames,stats,predictor,x12:rf[12],expected,registers:rf,pixels,
       memory:mem.map((value,i)=>({address:i*4,value,...(i*4 in checks?{expected:checks[i*4]}:{})}))};
   }
   root.Sim={run,defaultPair,program:options=>build(options)[0],decode:w=>unpack(w).text};

@@ -75,6 +75,30 @@ LAB PASS menu=14 cycles=12 x12=7
 LAB PASS menu=15 cycles=10 x12=84
 LAB PASS menu=16 cycles=9 x12=8
 LAB PASS menu=1 cycles=11 x12=13
+BINARY PASS N=16 solid=0 xlap=0 predict=0 pixels=256 edges=115 EX=0 cycles=4680 retired=4420 stalls=0 misses=255
+BINARY PASS N=16 solid=0 xlap=0 predict=1 pixels=256 edges=115 EX=0 cycles=4443 retired=4420 stalls=0 misses=19
+BINARY PASS N=16 solid=0 xlap=1 predict=0 pixels=256 edges=115 EX=256 cycles=4936 retired=4676 stalls=0 misses=255
+BINARY PASS N=16 solid=0 xlap=1 predict=1 pixels=256 edges=115 EX=256 cycles=4699 retired=4676 stalls=0 misses=19
+BINARY PASS N=16 solid=1 xlap=0 predict=0 pixels=256 edges=60 EX=0 cycles=4680 retired=4420 stalls=0 misses=255
+BINARY PASS N=16 solid=1 xlap=0 predict=1 pixels=256 edges=60 EX=0 cycles=4443 retired=4420 stalls=0 misses=19
+BINARY PASS N=16 solid=1 xlap=1 predict=0 pixels=256 edges=60 EX=256 cycles=4936 retired=4676 stalls=0 misses=255
+BINARY PASS N=16 solid=1 xlap=1 predict=1 pixels=256 edges=60 EX=256 cycles=4699 retired=4676 stalls=0 misses=19
+BINARY PASS N=32 solid=0 xlap=0 predict=0 pixels=1024 edges=348 EX=0 cycles=18568 retired=17540 stalls=0 misses=1023
+BINARY PASS N=32 solid=0 xlap=0 predict=1 pixels=1024 edges=348 EX=0 cycles=17579 retired=17540 stalls=0 misses=35
+BINARY PASS N=32 solid=0 xlap=1 predict=0 pixels=1024 edges=348 EX=1024 cycles=19592 retired=18564 stalls=0 misses=1023
+BINARY PASS N=32 solid=0 xlap=1 predict=1 pixels=1024 edges=348 EX=1024 cycles=18603 retired=18564 stalls=0 misses=35
+BINARY PASS N=32 solid=1 xlap=0 predict=0 pixels=1024 edges=124 EX=0 cycles=18568 retired=17540 stalls=0 misses=1023
+BINARY PASS N=32 solid=1 xlap=0 predict=1 pixels=1024 edges=124 EX=0 cycles=17579 retired=17540 stalls=0 misses=35
+BINARY PASS N=32 solid=1 xlap=1 predict=0 pixels=1024 edges=124 EX=1024 cycles=19592 retired=18564 stalls=0 misses=1023
+BINARY PASS N=32 solid=1 xlap=1 predict=1 pixels=1024 edges=124 EX=1024 cycles=18603 retired=18564 stalls=0 misses=35
+BINARY PASS N=64 solid=0 xlap=0 predict=0 pixels=4096 edges=865 EX=0 cycles=73992 retired=69892 stalls=0 misses=4095
+BINARY PASS N=64 solid=0 xlap=0 predict=1 pixels=4096 edges=865 EX=0 cycles=69963 retired=69892 stalls=0 misses=67
+BINARY PASS N=64 solid=0 xlap=1 predict=0 pixels=4096 edges=865 EX=4096 cycles=78088 retired=73988 stalls=0 misses=4095
+BINARY PASS N=64 solid=0 xlap=1 predict=1 pixels=4096 edges=865 EX=4096 cycles=74059 retired=73988 stalls=0 misses=67
+BINARY PASS N=64 solid=1 xlap=0 predict=0 pixels=4096 edges=252 EX=0 cycles=73992 retired=69892 stalls=0 misses=4095
+BINARY PASS N=64 solid=1 xlap=0 predict=1 pixels=4096 edges=252 EX=0 cycles=69963 retired=69892 stalls=0 misses=67
+BINARY PASS N=64 solid=1 xlap=1 predict=0 pixels=4096 edges=252 EX=4096 cycles=78088 retired=73988 stalls=0 misses=4095
+BINARY PASS N=64 solid=1 xlap=1 predict=1 pixels=4096 edges=252 EX=4096 cycles=74059 retired=73988 stalls=0 misses=67
 PASS N=          8 image=          0 dynamic=          0 cycles=      1977 branches=        72 misses=        63
 PASS N=          8 image=          0 dynamic=          1 cycles=      1924 branches=        72 misses=        11
 PASS N=         16 image=          0 dynamic=          0 cycles=      7785 branches=       272 misses=       255

@@ -16,7 +16,7 @@ module tb_photo;
      if (dut.core.dbg_alu !== {31'b0,edge_out} ||
          edge_out !== (center && neighbors!=15))
        $fatal(1,"invalid XLAP EX result");
-     $fdisplay(probe_log,"%0t %0d %b %04b %b %08h",$time,dut.cycles,center,neighbors,edge_out,dut.core.dbg_alu);
+     if(probe_log)$fdisplay(probe_log,"%0t %0d %b %04b %b %08h",$time,dut.cycles,center,neighbors,edge_out,dut.core.dbg_alu);
    end
  end
  // 10 fields then 64 IMEM slots, emitted by tests/xlap.cjs.
@@ -49,7 +49,7 @@ module tb_photo;
        @(negedge clk);sel=0;
      end
      $fclose(fixture);
-     $fclose(probe_log);
+     $fclose(probe_log);probe_log=0;
      $display("XLAP RTL PASS %0d", count);
    end
  endtask
@@ -93,12 +93,63 @@ module tb_photo;
  reg [7:0] cat[0:4095]; integer source,fd; integer n,x,y,a,b,k,p,refval,mode,staticcycles;
  function integer sample(input integer r,c);
  begin sample=(r<0||c<0||r>=n||c>=n)?0:(source?cat[((2*r+1)*32/n)*64+(2*c+1)*32/n]:((17*r+7*c+r*c)%256));end endfunction
+ // Use the photo interface, just as the PS does for a P command. Exercise all
+ // four edges on a solid mask and sample the real 64x64 cat independently.
+ function integer binary_at(input integer row,col,size,solid);
+   if(row<0 || col<0 || row>=size || col>=size) binary_at=0;
+   else if(solid) binary_at=1;
+   else binary_at=cat[((2*row+1)*32/size)*64+(2*col+1)*32/size]<128;
+ endfunction
+ task binary_photos;
+   integer fixture,total,id,j,size,xlap,pred,solid,row,col,response,edges;
+   reg [31:0] vec[0:73];
+   begin
+     fixture=$fopen("xlap-photo.hex","r");
+     if(!fixture || $fscanf(fixture,"%h",total)!=1 || total!=24)
+       $fatal(1,"missing XLAP photo fixture");
+     for(id=0;id<total;id=id+1)begin
+       for(j=0;j<74;j=j+1)
+         if($fscanf(fixture,"%h",vec[j])!=1)$fatal(1,"short photo vector %d",id);
+       size=vec[0];xlap=vec[1];pred=vec[2];solid=vec[3];
+       send('h40000000 | (pred<<8) | vec[4]);
+       for(j=0;j<vec[4];j=j+1)begin
+         send('h10000000 | vec[10+j][15:0]);
+         send('h20000000 | (j<<16) | vec[10+j][31:16]);
+       end
+       for(row=0;row<size+2;row=row+1)
+         for(col=0;col<size+2;col=col+1)
+           send('h30000000 | ((row*66+col)<<8) | binary_at(row-1,col-1,size,solid));
+       send('h50000000);
+       wait(dut.done || dut.timeout);
+       @(negedge clk);
+       if(dut.bad || dut.timeout || dut.writes!==size*size || dut.x12!==size ||
+          hits!==xlap*size*size || dut.cycles!==vec[5] || dut.retired!==vec[6] ||
+          dut.stalls!==vec[7] || dut.fwds!==vec[8] || dut.misses!==vec[9] ||
+          dut.branches!==size*(size+1))
+         $fatal(1,"photo %d hits=%d cycles=%d writes=%d misses=%d",id,hits,dut.cycles,dut.writes,dut.misses);
+       edges=0;
+       for(row=0;row<size;row=row+1)for(col=0;col<size;col=col+1)begin
+         response=4*binary_at(row,col,size,solid)
+           -binary_at(row-1,col,size,solid)-binary_at(row+1,col,size,solid)
+           -binary_at(row,col-1,size,solid)-binary_at(row,col+1,size,solid);
+         sel='h90000000+row*size+col; #1;
+         if(mon!==(response>0?255:0))$fatal(1,"photo %d pixel %d,%d value=%d",id,row,col,mon);
+         if(mon==255)edges=edges+1;
+       end
+       $display("BINARY PASS N=%0d solid=%0d xlap=%0d predict=%0d pixels=%0d edges=%0d EX=%0d cycles=%0d retired=%0d stalls=%0d misses=%0d",
+                size,solid,xlap,pred,dut.writes,edges,hits,dut.cycles,dut.retired,dut.stalls,dut.misses);
+       @(negedge clk);sel=0;repeat(2)@(negedge clk);
+     end
+     $fclose(fixture);
+   end
+ endtask
  initial begin
   $readmemh("prog.hex",prog);
   repeat(5) @(negedge clk);reset=0;
   binary_cases;
   classroom;
   $readmemh("cat.hex",cat);
+  binary_photos;
   for(source=0;source<=1;source=source+1)for(n=8;n<=64;n=n*2)begin
    for(mode=0;mode<2;mode=mode+1)begin
     send('h40000026 | (mode<<8));

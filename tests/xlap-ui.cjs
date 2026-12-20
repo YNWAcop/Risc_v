@@ -2,6 +2,8 @@
 // Isolated preview server: no serial device is opened.
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
 const {chromium} = require('playwright');
@@ -100,9 +102,78 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     await el('simulate').click();
     assert.match(await value('check'),/离线模拟/);
     assert.doesNotMatch(await value('binaryCompare'),/两版/);
+    // Upload a real photo, run both programs and predictors at every large size.
+    await el('file').setInputFiles(path.join(__dirname,'../web/panel64_live/assets/chelsea.png'));
+    await page.waitForFunction(()=>document.querySelector('#mask').value==='photo');
+    for(const n of [16,32,64]){
+      await select('binarySize',String(n));
+      for(const alg of ['rv32i','xlap']){
+        await select('algorithm',alg);
+        for(const pred of ['0','1']){
+          await select('predict',pred);
+          await el('simulate').click();
+          assert.equal(await value('check'),'离线模拟 · '+n*n+'/'+n*n+' 像素一致');
+          assert.equal(await el('out').getAttribute('width'),String(n));
+          assert.equal(await page.locator('#trace tr').count(),32);
+        }
+        assert.match(await value('compare'),/输出一致/);
+      }
+    }
+    await select('algorithm','rv32i');await el('simulate').click();
+    await select('algorithm','xlap');await el('simulate').click();
+    assert.match(await value('binaryCompare'),/69963.*74059.*4096\/4096/);
+    if(process.env.XLAP64_SCREEN){
+      await page.unroute('**/state');
+      await page.waitForFunction(()=>document.querySelector('#link').textContent.includes('预览模式'));
+      await page.screenshot({path:process.env.XLAP64_SCREEN,fullPage:true});
+      await page.route('**/state',route=>route.fulfill({json:{manual:0}}));
+    }
+    const [png]=await Promise.all([page.waitForEvent('download'),el('save').click()]);
+    assert.match(png.suggestedFilename(),/64x64\.png/);
+    const file=fs.readFileSync(await png.path());
+    assert.equal(file.readUInt32BE(16),64);
+    assert.equal(file.readUInt32BE(20),64);
+    // Verify the actual outgoing 0/1 byte payload, then emulate the PS sampling
+    // and return a separately computed output, not the browser's own reference.
+    let truncate=false;
+    const photoCalls=[];
+    await page.route('**/run',route=>{
+      const {gray,n,words,predict,manual}=route.request().postDataJSON();
+      const wire=Buffer.from(gray,'base64');
+      if(wire.length!==4096||wire.some(v=>v>1)||!wire.includes(1)||!wire.includes(0)||
+         words[0]!==((n<<20)|0x613)||!words.includes(0x0052048b)||manual)
+        errors.push('invalid photo packet');
+      const at=i=>Math.floor((2*i+1)*32/n);
+      const input=Array.from({length:n*n},(_,i)=>wire[64*at(Math.floor(i/n))+at(i%n)]);
+      const pixel=(x,y)=>x<0||y<0||x>=n||y>=n?0:input[y*n+x];
+      const pixels=input.map((v,i)=>{
+        const x=i%n,y=Math.floor(i/n);
+        return 4*v>pixel(x-1,y)+pixel(x+1,y)+pixel(x,y+1)+pixel(x,y-1)?255:0;
+      });
+      photoCalls.push(n);
+      if(truncate)pixels.pop();
+      return route.fulfill({json:{n,manual:0,gray:input,pixels,status:1+32*predict,x12:n,
+        cycles:74059,retired:73988,writes:n*n,branches:n*n+n,misses:67,stalls:0,trace:Array(32).fill(0)}});
+    });
+    for(const n of [16,32,64]){
+      await select('binarySize',String(n));
+      await el('run').click();
+      await page.waitForFunction(()=>document.querySelector('#check').textContent.includes('实板'));
+      assert.equal(await value('check'),'实板 · '+n*n+'/'+n*n+' 像素一致');
+    }
+    assert.deepEqual(photoCalls,[16,32,64]);
+    truncate=true;
+    await el('run').click();
+    await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('输出不完整'));
+    assert.equal(await el('save').isDisabled(),true);
+    await el('threshold').fill('0');
+    await el('simulate').click();
+    assert.equal(await value('cutoff'),'0');
+    assert.equal(await value('check'),'离线模拟 · 4096/4096 像素一致');
+    assert.doesNotMatch(await value('binaryCompare'),/两版/);
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
-    console.log('UI PASS 24 combinations, paired comparison, PNG, DMEM, drafts, mocked board compatibility and readback');
+    console.log('UI PASS 8/16/32/64, real photo upload, 64x64 PNG, DMEM, drafts, mock board and truncated output');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

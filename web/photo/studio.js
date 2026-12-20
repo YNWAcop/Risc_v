@@ -12,7 +12,7 @@ let photoPredict='1',binaryPredict='0';
 let base,program,template,online=false,busy=false,observing=false,stamp='',lastKey='',rows={},actual=0;
 function msg(s,error=false){txt('notice',s);$('notice').classList.toggle('bad',error)}
 function lock(){
- for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm'])$(id).disabled=busy;
+ for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm','binarySize','threshold'])$(id).disabled=busy;
  $('simulate').disabled=busy||!program;
  $('run').disabled=busy||!program||!online||(!general&&!binary&&!base);
 }
@@ -23,9 +23,11 @@ function canvas(id,data,n){
 }
 function preview(){
  if(binary&&program){
-  canvas('gray',program.bits.map(v=>v*255),8);
-  canvas('expected',Pixels.reference(program.bits).map(v=>v*255),8);
-  txt('input','二值输入 · 8 × 8');
+  const {n,bits}=program;
+  canvas('gray',bits.map(v=>v*255),n);
+  canvas('expected',Pixels.reference(bits,n).map(v=>v*255),n);
+  txt('referenceTitle','参考轮廓 · '+dim(n));
+  txt('input','二值输入 · '+dim(n));
   return;
  }
  if(general||!base||!program)return;
@@ -53,7 +55,7 @@ function compile(){
  $('asm').readOnly=binary;
  $('simulate').hidden=!binary&&!general;
  document.querySelector('h1').textContent=binary?'二值内轮廓对照':general?'通用汇编编程':'照片边缘提取';
- txt('subtitle',binary?'8 × 8 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0':'3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值');
+ txt('subtitle',binary?dim($('binarySize').value)+' 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0':'3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值');
  txt('measure',binary?'完成指令':general?'x12（有符号）':'执行分辨率');
  const hand=$('mode').value==='hand';
  txt('hint',hand?'按 BTN3 进入拨码所选页面。配置页由 SW3:2 选择档位，覆盖首条指令的边长。':'编辑 .equ N, 32 的边长（8～64）和 LIMIT 阈值。支持完整汇编或每行一条机器码。');
@@ -61,8 +63,12 @@ function compile(){
  txt('run',hand?'下发照片和程序 · 等待按键':'编译并发送到开发板 →');
  try{
   if(binary){
-   txt('hint','下方为只读反汇编。可复制到通用程序编辑。XLAP 上板时先执行非零自检，再运行整图。');
-   program=Binary.compile($('mask').value,base,$('algorithm').value);
+   const size=Number($('binarySize').value);
+   $('thresholdRow').hidden=$('mask').value!=='photo';
+   txt('cutoff',$('threshold').value);
+   txt('hint',(size===8?'8×8 程序可复制到通用程序编辑。':'大图通过照片缓冲区读写，x12 保存边长。')+
+     'XLAP 上板时先执行非零自检，再运行整图。');
+   program=Binary.compile($('mask').value,base,$('algorithm').value,size,Number($('threshold').value));
    $('asm').value=program.words.map(Sim.decode).join('\n');
    txt('planned',program.title+' · '+program.words.length+' 条');
    txt('words',program.words.map(w=>Dmem.hex(w)).join('\n'));
@@ -120,17 +126,19 @@ function show(r,p=program){
  txt('actual',dim(r.n));txt('cycles',r.cycles);txt('miss',r.misses+' / '+r.branches);txt('rate',rate);
  trace(r);
  if(binary){
-   actual=8;
-   const bits=Binary.unpack(r.hi,r.x12),ref=Pixels.reference(p.bits);
+   actual=p.n;
+   const bits=p.n===8?Binary.unpack(r.hi,r.x12):r.pixels.map(v=>v/255);
+   const ref=Pixels.reference(p.bits,p.n);
    const matches=bits.filter((bit,i)=>bit===ref[i]).length;
    txt('actual',r.retired);
-   canvas('out',bits.map(v=>v*255),8);
+   canvas('out',bits.map(v=>v*255),p.n);
    $('waiting').hidden=true;$('save').disabled=false;
    txt('save','导出'+source+' PNG ↓');
    txt('output',source+' · '+p.title);
-   txt('readback','x12 = '+r.x12+'　 DMEM[80] = '+r.hi+'　 停顿 '+r.stalls+' 拍');
-   txt('check',source+' · '+matches+'/64 像素一致');
-   msg(matches===64?'结果与参考轮廓一致':'存在像素差异，请检查程序和位流',matches!==64);
+   const stored=p.n===8?'DMEM[80] = '+r.hi:'0x2000 起写入 '+r.writes+' 字节';
+   txt('readback','x12 = '+r.x12+'　 '+stored+'　 停顿 '+r.stalls+' 拍');
+   txt('check',source+' · '+matches+'/'+ref.length+' 像素一致');
+   msg(matches===ref.length?'结果与参考轮廓一致':'存在像素差异，请检查程序和位流',matches!==ref.length);
    r.pixels=bits;
    txt('binaryCompare',Binary.compare(p,r));
  }else if(general){
@@ -209,11 +217,12 @@ $('toggle').onclick=()=>{$('words').hidden=!$('words').hidden;txt('toggle',$('wo
 $('file').onchange=e=>{if(e.target.files.length)photo(e.target.files[0]);e.target.value=''};
 $('demo').onclick=async()=>photo(await (await fetch('/cat.png')).blob());
 $('reset').onclick=()=>{
- if(binary){$('mask').value='heart';$('algorithm').value='rv32i'}
+ if(binary){$('mask').value='heart';$('algorithm').value='rv32i';$('binarySize').value='8';$('threshold').value='128'}
  else $('asm').value=general?arithmetic:template;
  compile();
 };
-$('mask').onchange=$('algorithm').onchange=compile;
+$('binarySize').onchange=$('mask').onchange=$('algorithm').onchange=compile;
+$('threshold').oninput=compile;
 $('asm').oninput=compile;
 $('mode').onchange=()=>{
  if(general)generalDraft=$('asm').value;

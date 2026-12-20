@@ -61,8 +61,10 @@ const Pixels = (() => {
     if(words.length>64) throw Error('超过 IMEM 容量');
     return {choice:1,words,address:80,notes,loop,mode,bits:Array.from(bits)};
   }
-  function reference(bits) {
-    return bits.map((v,i)=>Number(v && [i-8,i+8,i-1,i+1].some(j=>!bits[j])));
+  function reference(bits,n=8) {
+    // Samples outside the square are zero, including at row boundaries.
+    return bits.map((v,i)=>Number(v && (i%n===0 || i%n===n-1 ||
+      !bits[i-n] || !bits[i+n] || !bits[i-1] || !bits[i+1])));
   }
   return {heart,compile,reference};
 })();
