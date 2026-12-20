@@ -32,3 +32,6 @@ hw/photo/output/
 .photo-test/
 *.str
 
+# Rebuilt by hw/peripherals/conv/package.tcl
+hw/peripherals/conv/package_project/
+hw/peripherals/conv/repo/

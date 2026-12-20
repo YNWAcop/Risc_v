@@ -5,7 +5,15 @@ set hw_dir [file dirname $kit_dir]
 set project_dir [file join $kit_dir vivado_proj]
 if {[file exists $project_dir]} { error "Output directory exists: $project_dir" }
 
+source [file join $hw_dir peripherals conv package.tcl]
+set conv_repo [package_conv_ip $hw_dir]
 create_project riscv_unified $project_dir -part xc7z010clg400-1
+set repos [get_property ip_repo_paths [current_project]]
+lappend repos $conv_repo
+set_property ip_repo_paths [lsort -unique $repos] [current_project]
+update_ip_catalog
+set conv_vlnv team.local:user:conv_ip:1.0
+if {![llength [get_ipdefs -quiet $conv_vlnv]]} {error "Missing IP: $conv_vlnv"}
 add_files [list \
     [file join $hw_dir core rv32_pipeline.v] \
     [file join $hw_dir photo photo.v] \
@@ -47,6 +55,10 @@ set_property -dict [list \
     CONFIG.C_GPIO2_WIDTH {32} CONFIG.C_ALL_OUTPUTS_2 {1} \
 ] [get_bd_cells panel_gpio_0]
 create_bd_cell -type module -reference photo photo_0
+create_bd_cell -type ip -vlnv $conv_vlnv conv_ip_0
+connect_bd_net [get_bd_pins photo_0/conv_center] [get_bd_pins conv_ip_0/center]
+connect_bd_net [get_bd_pins photo_0/conv_neighbors] [get_bd_pins conv_ip_0/neighbors]
+connect_bd_net [get_bd_pins conv_ip_0/edge_out] [get_bd_pins photo_0/conv_edge]
 
 connect_bd_intf_net [get_bd_intf_pins processing_system7_0/M_AXI_GP0] [get_bd_intf_pins ps7_0_axi_periph/S00_AXI]
 connect_bd_intf_net [get_bd_intf_pins ps7_0_axi_periph/M00_AXI] [get_bd_intf_pins panel_gpio_0/S_AXI]

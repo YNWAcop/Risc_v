@@ -4,6 +4,9 @@
 // LUI/AUIPC. No traps/CSR/interrupts; unsupported encodings are inert.
 module rv32_pipeline(
  input clk, reset, run,
+ output wire conv_center,
+ output wire [3:0] conv_neighbors,
+ input wire conv_edge,
  input [31:0] program_bytes,
  input predict_enable, trace_tail,
  output reg [31:0] branches, misses, taken_count,
@@ -45,11 +48,16 @@ module rv32_pipeline(
  wire [4:0] rs1=d_instr[19:15],rs2=d_instr[24:20],rd=d_instr[11:7];
  reg [31:0] imm;
  reg rw,ld,st,use1,use2,as_pc,as_zero,bs_imm,link,branch,jal,jalr,legal;
+ localparam [3:0] OP_XLAP = 4'd10;
  reg [3:0] op;
  always @* begin
   imm=0; rw=0;ld=0;st=0;use1=0;use2=0;as_pc=0;as_zero=0;
   bs_imm=0;link=0;branch=0;jal=0;jalr=0;op=0;legal=1;
   case(opcode)
+   7'h0b: begin
+    if(f3==0 && f7==0) begin rw=1;use1=1;use2=1;op=OP_XLAP;end
+    else legal=0;
+   end
    7'h33,7'h13: begin
     rw=1;use1=1;use2=(opcode==7'h33);bs_imm=(opcode==7'h13);
     imm={{20{d_instr[31]}},d_instr[31:20]};
@@ -123,6 +131,13 @@ module rv32_pipeline(
                           (w_valid && w_rw && w_rd!=0 && w_rd==e_rs2)?1:0;
  wire [31:0] ea=(e_rs1==0)?0:(forward_a==2?m_result:(forward_a==1?w_result:e_a));
  wire [31:0] eb=(e_rs2==0)?0:(forward_b==2?m_result:(forward_b==1?w_result:e_b));
+ // Both operands come from the existing EX forwarding muxes.
+ assign conv_center = ea[0];
+ assign conv_neighbors = eb[3:0];
+ (* mark_debug = "true" *) wire dbg_xlap_ex = run && !done && e_valid && e_op==OP_XLAP;
+ (* mark_debug = "true" *) wire dbg_conv_center = conv_center;
+ (* mark_debug = "true" *) wire [3:0] dbg_conv_neighbors = conv_neighbors;
+ (* mark_debug = "true" *) wire dbg_conv_edge = conv_edge;
  wire [31:0] a=e_as_zero?0:(e_as_pc?e_pc:ea);
  wire [31:0] b=e_bs_imm?e_imm:eb;
  reg [31:0] alu_result;
@@ -131,7 +146,9 @@ module rv32_pipeline(
    0:alu_result=a+b;1:alu_result=a-b;2:alu_result=a&b;3:alu_result=a|b;
    4:alu_result=a^b;5:alu_result=a<<b[4:0];6:alu_result=a>>b[4:0];
    7:alu_result=$signed(a)>>>b[4:0];8:alu_result=($signed(a)<$signed(b))?1:0;
-   9:alu_result=(a<b)?1:0;default:alu_result=0;
+   9:alu_result=(a<b)?1:0;
+   OP_XLAP:alu_result={31'b0,conv_edge};
+   default:alu_result=0;
   endcase
  end
  wire [31:0] shifted_load=load_data >> (8*m_result[1:0]);

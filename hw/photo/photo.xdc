@@ -120,3 +120,23 @@ set_property port_width 8 [get_debug_ports u_ila_0/probe11]
 connect_debug_port u_ila_0/probe11 [get_nets [list {design_1_i/photo_0/inst/core/dbg_predict[0]} {design_1_i/photo_0/inst/core/dbg_predict[1]} {design_1_i/photo_0/inst/core/dbg_predict[2]} {design_1_i/photo_0/inst/core/dbg_predict[3]} {design_1_i/photo_0/inst/core/dbg_predict[4]} {design_1_i/photo_0/inst/core/dbg_predict[5]} {design_1_i/photo_0/inst/core/dbg_predict[6]} {design_1_i/photo_0/inst/core/dbg_predict[7]}]]
 
 
+
+create_debug_port u_ila_0 probe
+set_property PROBE_TYPE DATA_AND_TRIGGER [get_debug_ports u_ila_0/probe12]
+set_property port_width 1 [get_debug_ports u_ila_0/probe12]
+connect_debug_port u_ila_0/probe12 [get_nets [list {design_1_i/photo_0/inst/core/dbg_xlap_ex}]]
+
+create_debug_port u_ila_0 probe
+set_property PROBE_TYPE DATA_AND_TRIGGER [get_debug_ports u_ila_0/probe13]
+set_property port_width 1 [get_debug_ports u_ila_0/probe13]
+connect_debug_port u_ila_0/probe13 [get_nets [list {design_1_i/photo_0/inst/core/dbg_conv_center}]]
+
+create_debug_port u_ila_0 probe
+set_property PROBE_TYPE DATA_AND_TRIGGER [get_debug_ports u_ila_0/probe14]
+set_property port_width 4 [get_debug_ports u_ila_0/probe14]
+connect_debug_port u_ila_0/probe14 [get_nets [list {design_1_i/photo_0/inst/core/dbg_conv_neighbors[0]} {design_1_i/photo_0/inst/core/dbg_conv_neighbors[1]} {design_1_i/photo_0/inst/core/dbg_conv_neighbors[2]} {design_1_i/photo_0/inst/core/dbg_conv_neighbors[3]}]]
+
+create_debug_port u_ila_0 probe
+set_property PROBE_TYPE DATA_AND_TRIGGER [get_debug_ports u_ila_0/probe15]
+set_property port_width 1 [get_debug_ports u_ila_0/probe15]
+connect_debug_port u_ila_0/probe15 [get_nets [list {design_1_i/photo_0/inst/core/dbg_conv_edge}]]

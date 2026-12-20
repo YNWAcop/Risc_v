@@ -1,6 +1,10 @@
+`timescale 1ns/1ps
 // Single command/readback port on one dual-channel AXI GPIO.
 // The PS pulses commands by returning to zero between writes.
 module photo #(parameter DB=750000)(
+ output wire conv_center,
+ output wire [3:0] conv_neighbors,
+ input wire conv_edge,
  input clk,reset,input [3:0] sw,btn,output [3:0] led,
  input [31:0] sel,output reg [31:0] monitor,output led6_r,led6_g,led6_b);
  (* ASYNC_REG="TRUE" *) reg [7:0] sync0=0,sync1=0;
@@ -100,6 +104,7 @@ module photo #(parameter DB=750000)(
    endcase
  end
  rv32_pipeline core(.clk(clk),.reset(reset|clear),.run(go),
+   .conv_center(conv_center),.conv_neighbors(conv_neighbors),.conv_edge(conv_edge),
    .program_bytes({23'b0,length,2'b0}),.predict_enable(predict),.trace_tail(1'b1),
    .pc(pc),.instruction(imem[pc[7:2]]),.data_address(addr),.load_data(load),
    .store_data(wd),.byte_enable(be),.mem_write(we),.result_x12(x12),
