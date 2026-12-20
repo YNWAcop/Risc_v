@@ -15,6 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HOST = '127.0.0.1:8765'
 FILES = {'/lab':'photo/lab.html','/lab.js':'photo/lab.js','/lab.css':'photo/lab.css',
+         '/pixels.js':'shared/pixels.js', '/binary.js':'photo/binary.js',
          '/memory.js':'photo/memory.js','/menu.js':'photo/menu.js','/menu.css':'photo/menu.css',
          '/wave.js':'image_studio/wave.js','/sim.js':'shared/sim.js','/': 'photo/index.html', '/studio.js': 'photo/studio.js',
          '/style.css': 'photo/style.css', '/kernel.s': 'photo/kernel.s',

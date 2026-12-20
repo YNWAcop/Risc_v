@@ -5,13 +5,22 @@
 <header><div><b class="brand">RV32</b>　单核图像实验台</div><nav><a aria-current="page" href="/">照片与编程</a><a href="/lab">流水线实验</a></nav><span id="link">正在检查开发板…</span></header>
 <main>
 <section class="intro"><div><small>ZYBO Z7-10　 /　 RV32I　 /　 50 MHz</small>
-<h1>照片边缘提取</h1><p>3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值</p></div>
+<h1>照片边缘提取</h1><p id="subtitle">3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值</p></div>
 <div class="actions"><button id="demo">猫咪示例</button><label class="button">导入照片<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button id="save" disabled>导出板端 PNG ↓</button></div></section>
 <div class="work">
 <section class="panel">
 <div id="photoBlock"><div class="bar"><h2>图像对照</h2><span id="check">等待发送</span></div>
+<div id="binaryTools" hidden>
+<div class="row">
+<select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo">当前照片 · 暗部采样</option></select>
+<select id="algorithm" aria-label="指令模板"><option value="rv32i">普通指令</option><option value="xlap">XLAP · 独立 IP</option></select>
+</div>
+<p id="readback" role="status"></p>
+<p id="binaryCompare" role="status"></p>
+</div>
 <div class="pictures">
-<figure><figcaption>原始照片 <em id="original"></em></figcaption><canvas id="src" width="384" height="384"></canvas></figure>
+<figure id="originalPhoto"><figcaption>原始照片 <em id="original"></em></figcaption><canvas id="src" width="384" height="384"></canvas></figure>
+<figure id="reference" hidden><figcaption>参考轮廓 · 8 × 8</figcaption><canvas id="expected" width="8" height="8"></canvas></figure>
 <figure><figcaption id="input">灰度采样</figcaption><canvas id="gray" width="64" height="64"></canvas></figure>
 <figure><figcaption id="output">板端卷积</figcaption><div class="empty"><canvas id="out" width="64" height="64"></canvas><span id="waiting">等待板端回读</span></div></figure>
 </div>
@@ -20,21 +29,23 @@
 <table><thead><tr><th>策略</th><th>周期</th><th>误判</th><th>命中率</th><th>回读</th></tr></thead>
 <tbody><tr id="static"><td>静态顺序</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr id="dynamic"><td>动态 BHT + BTB</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>
-<div class="bar"><h2>五级流水线 · 板端末 32 拍</h2><span>红色为误判，绿色为命中</span></div>
+<div class="bar"><h2 id="traceTitle">五级流水线 · 板端末 32 拍</h2><span>红色为误判，绿色为命中</span></div>
 <div class="scroll"><table><thead><tr><th>周期</th><th>IF</th><th>ID</th><th>EX</th><th>MEM</th><th>WB</th><th>预测 / 实际</th></tr></thead><tbody id="trace"></tbody></table></div>
 </section>
 <section class="panel code">
 <div class="bar"><h2>在线编程</h2><button id="reset">恢复示例</button></div>
-<div class="row"><select id="mode"><option value="asm">汇编控制</option><option value="general">通用程序</option><option value="hand">手动控制</option></select>
+<div class="row"><select id="mode" aria-label="运行模式"><option value="asm">汇编控制</option><option value="binary">8×8 二值 · XLAP</option><option value="general">通用程序</option><option value="hand">手动控制</option></select>
 <select id="predict"><option value="1">动态 BHT + BTB</option><option value="0">静态顺序取指</option></select></div>
 <p id="hint"></p>
 <textarea id="asm" spellcheck="false" aria-label="汇编或机器码"></textarea>
 <div class="bar"><b id="planned"></b><button id="toggle">查看机器码</button></div>
 <pre hidden id="words"></pre>
+<button id="simulate" hidden>离线模拟 · 不下发</button>
 <button class="primary" id="run" disabled>编译并发送到开发板 →</button>
 <p id="notice" role="status"></p><p id="panel"></p>
 </section>
 </div>
 </main>
-<script src="/assembler.js"></script><script src="/memory.js"></script><script src="/studio.js"></script>
+<script src="/assembler.js"></script><script src="/memory.js"></script><script src="/sim.js"></script>
+<script src="/pixels.js"></script><script src="/binary.js"></script><script src="/studio.js"></script>
 </html>

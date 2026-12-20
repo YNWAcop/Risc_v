@@ -2,7 +2,10 @@
 const Pixels = (() => {
   const heart = ['00000000','00100100','01111110','01111110',
                  '01111110','00111100','00011000','00000000'].join('').split('').map(Number);
-  function compile(bits) {
+  function compile(bits, mode='rv32i') {
+    if(!['rv32i','xlap'].includes(mode))throw Error('未知的二值轮廓算法');
+    if(bits.length!==64 || !Array.from(bits).every(v=>v===0||v===1))
+      throw Error('请输入 8×8 的 0 / 1 像素');
     const words = [], notes = [];
     function emit(word, note) {
       words.push(word >>> 0);
@@ -35,9 +38,16 @@ const Pixels = (() => {
     imm(13,0,0,'清零高 32 位');
     const loop=words.length;
     [0,-8,8,-1,1].forEach((offset,i)=>imm(4+i,2,offset,'读取'+['中心','上','下','左','右'][i],4,3));
-    imm(4,4,2,'中心乘 4',1);
-    for(let j=5;j<=8;j++) reg(4,4,j,0,'减去邻点',true);
-    reg(9,0,4,2,'有符号判断响应 > 0');
+    if(mode==='xlap'){
+      // x5[3:0] = {right, left, down, up}. x6..8 reload on every iteration.
+      for(let j=6;j<=8;j++) imm(j,j,j-5,'邻点移位',1);
+      for(let j=6;j<=8;j++) reg(5,5,j,6,'打包四邻域');
+      emit(5<<20 | 4<<15 | 9<<7 | 0x0b,'XLAP 二值内轮廓');
+    }else{
+      imm(4,4,2,'中心乘 4',1);
+      for(let j=5;j<=8;j++) reg(4,4,j,0,'减去邻点',true);
+      reg(9,0,4,2,'有符号判断响应 > 0');
+    }
     imm(10,12,31,'提出进位',5);
     imm(13,13,1,'高位左移',1);
     reg(13,13,10,6,'合并进位');
@@ -49,7 +59,7 @@ const Pixels = (() => {
          (k&30)<<7 | (k&2048)>>4 | 99,'未满 64 个像素则回到循环');
     store(13,80,'保存上半图供 PS 查询');
     if(words.length>64) throw Error('超过 IMEM 容量');
-    return {choice:1,words,address:80,notes,loop};
+    return {choice:1,words,address:80,notes,loop,mode,bits:Array.from(bits)};
   }
   function reference(bits) {
     return bits.map((v,i)=>Number(v && [i-8,i+8,i-1,i+1].some(j=>!bits[j])));

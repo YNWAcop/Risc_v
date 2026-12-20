@@ -66,7 +66,10 @@
   function unpack(w) {
     const op=w&127, f=w>>>12&7, h=w>>>25, r=w>>>7&31, s=w>>>15&31, t=w>>>20&31;
     let k=w>>20, name, args, rs=s, rt=t, rd=r;
-    if(op===51||op===19){
+    if(op===0x0b && f===0 && h===0){
+      name='XLAP';
+      args='x'+r+', x'+s+', x'+t;
+    } else if(op===51||op===19){
       name=['ADD','SLL','SLT','SLTU','XOR','SRL','OR','AND'][f];
       if(h===32 && f===5) name='SRA';
       else if(h===32 && f===0 && op===51)name='SUB';
@@ -99,6 +102,7 @@
   }
   function execute(e,a,b){
     const {op,f,k,pc}=e;
+    if(op===0x0b)return Number((a&1)!==0 && (b&15)!==15);
     if(op===55)return u(k);
     if(op===23)return u(pc+k);
     if(op===111||op===103)return u(pc+4);

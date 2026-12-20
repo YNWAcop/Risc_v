@@ -3,3 +3,9 @@ button,.button,select{background:white;color:#1c404c;border:1px solid #cbd6da;fo
 [hidden]{display:none!important}
 header{flex-wrap:wrap}nav,.ask{display:flex;gap:8px}nav a{padding:7px 14px;color:#dcecea;border-radius:7px;text-decoration:none}nav a[aria-current],nav a:hover{background:#28505a;color:#a2f3dc}
 .memory{border:1px solid #d2e3df;border-radius:10px;padding:17px;background:#f3f9f7;margin:16px 0}.memory p{margin:5px 0}.ask{margin:12px 0}.ask input{padding:9px;border:1px solid #bbceca;border-radius:6px;flex:1;min-width:0;font:16px Consolas}.ask button{background:#036d60;color:white}.memory output{font:600 16px Consolas;color:#07574e}.general .actions,.general .intro p{display:none}.general .stats strong{overflow-wrap:anywhere}
+#simulate{width:100%;margin-bottom:10px;color:#006e60;background:#eaf6f2;font-weight:600}
+#binaryTools{padding:0 0 14px}
+#readback{min-height:22px;font-variant-numeric:tabular-nums;margin-top:10px}
+#reference{order:1}
+#reference + figure + figure{order:2}
+@media(max-width:560px){.pictures{gap:6px}figcaption{font-size:11px}.bar{padding:10px 0}.panel{overflow:auto}.row select{min-width:140px}}

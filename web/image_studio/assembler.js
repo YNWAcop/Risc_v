@@ -60,6 +60,7 @@ const Assembler = (() => {
         branches.indexOf(op)<<12|(k&30)<<7|(k&2048)>>4|99;
     }
     const common=reg(a)<<7|reg(b)<<15;
+    if(op==='xlap')return reg(c)<<20|common|0x0b;
     if(alu.includes(op)||op==='sub'||op==='sra'){
       const f=op==='sub'?0:op==='sra'?5:alu.indexOf(op);
       return (alu.includes(op)?0:1<<30)|reg(c)<<20|common|f<<12|51;

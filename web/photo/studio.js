@@ -7,12 +7,14 @@ add x12, x1, x2
 sub x13, x1, x2
 sw x12, 0(x0)
 sw x13, 4(x0)`;
-let general=false,photoDraft='',generalDraft=arithmetic;
+let general=false,binary=false,photoDraft='',generalDraft=arithmetic;
+let photoPredict='1',binaryPredict='0';
 let base,program,template,online=false,busy=false,observing=false,stamp='',lastKey='',rows={},actual=0;
 function msg(s,error=false){txt('notice',s);$('notice').classList.toggle('bad',error)}
 function lock(){
- for(const id of ['asm','file','reset','demo','predict','mode'])$(id).disabled=busy;
- $('run').disabled=busy||!program||!online||(!general&&!base);
+ for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm'])$(id).disabled=busy;
+ $('simulate').disabled=busy||!program;
+ $('run').disabled=busy||!program||!online||(!general&&!binary&&!base);
 }
 function canvas(id,data,n){
  const c=$(id);c.width=c.height=n;
@@ -20,14 +22,22 @@ function canvas(id,data,n){
  data.forEach((v,i)=>img.data.set([v,v,v,255],i*4));ctx.putImageData(img,0,0);
 }
 function preview(){
+ if(binary&&program){
+  canvas('gray',program.bits.map(v=>v*255),8);
+  canvas('expected',Pixels.reference(program.bits).map(v=>v*255),8);
+  txt('input','二值输入 · 8 × 8');
+  return;
+ }
  if(general||!base||!program)return;
  const n=program.n,idx=i=>Math.floor((2*i+1)*32/n);
  canvas('gray',Array.from({length:n*n},(_,i)=>base[idx(Math.floor(i/n))*64+idx(i%n)]),n);
  txt('input','采样预览 · '+dim(n));
 }
 function clearResult(){
+ txt('readback','');txt('binaryCompare','');txt('traceTitle','五级流水线 · 末 32 拍');
+ txt('waiting','等待运行');txt('save','导出板端 PNG ↓');
  Dmem.reset();$('out').width=64;$('waiting').hidden=false;$('save').disabled=true;
- txt('output','板端卷积');txt('check','等待发送');
+ txt('output',binary?'运行结果':'板端卷积');txt('check',binary?'等待运行':'等待发送');
  for(const key of ['actual','cycles','miss','rate','trace','panel'])txt(key,key==='trace'||key==='panel'?'':'—');
 }
 function resetRows(){
@@ -38,18 +48,31 @@ function compile(){
  observing=false;clearResult();resetRows();program=null;txt('words','');
  document.body.classList.toggle('general',general);
  $('generalBlock').hidden=!general;$('photoBlock').hidden=general;
- document.querySelector('h1').textContent=general?'通用汇编编程':'照片边缘提取';
- txt('measure',general?'x12（有符号）':'执行分辨率');
+ $('binaryTools').hidden=$('reference').hidden=!binary;
+ $('originalPhoto').hidden=binary;
+ $('asm').readOnly=binary;
+ $('simulate').hidden=!binary&&!general;
+ document.querySelector('h1').textContent=binary?'二值内轮廓对照':general?'通用汇编编程':'照片边缘提取';
+ txt('subtitle',binary?'8 × 8 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0':'3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值');
+ txt('measure',binary?'完成指令':general?'x12（有符号）':'执行分辨率');
  const hand=$('mode').value==='hand';
  txt('hint',hand?'按 BTN3 进入拨码所选页面。配置页由 SW3:2 选择档位，覆盖首条指令的边长。':'编辑 .equ N, 32 的边长（8～64）和 LIMIT 阈值。支持完整汇编或每行一条机器码。');
- if(general)txt('hint','可直接输入汇编或机器码，最多 64 条。无需设置 N。示例运行后查询地址 0 与 4。');
+ if(general)txt('hint','输入汇编或机器码，最多 64 条。支持 XLAP x12, x4, x5。示例运行后查询地址 0 与 4。');
  txt('run',hand?'下发照片和程序 · 等待按键':'编译并发送到开发板 →');
  try{
+  if(binary){
+   txt('hint','下方为只读反汇编。可复制到通用程序编辑。XLAP 上板时先执行非零自检，再运行整图。');
+   program=Binary.compile($('mask').value,base,$('algorithm').value);
+   $('asm').value=program.words.map(Sim.decode).join('\n');
+   txt('planned',program.title+' · '+program.words.length+' 条');
+   txt('words',program.words.map(w=>Dmem.hex(w)).join('\n'));
+   preview();msg('程序已生成 · 可离线模拟或连接开发板');lock();return;
+  }
   const {words}=Assembler.assemble($('asm').value,()=>{throw Error('照片通过数据区装载，请移除 .image')});
   const n=words[0]>>>20;
   if(!general&&((words[0]&0xfffff)!==0x613||n<8||n>64))throw Error('首条指令应为 addi x12, x0, N，N 取 8～64');
   if(hand&&![8,16,32,64].includes(n))throw Error('手动模式的初始边长请选择 8、16、32 或 64');
-  program={n,words,manual:hand};txt('planned',(general?'RV32I':dim(n))+' · '+words.length+' 条');
+  program={n,words,manual:hand};txt('planned',(general?(words.some(w=>(w&0xfe00707f)===11)?'RV32I + XLAP':'RV32I'):dim(n))+' · '+words.length+' 条');
   txt('words',words.map(w=>'0x'+w.toString(16).padStart(8,'0')).join('\n'));
   preview();msg('编译通过 · 等待下发');
  }catch(e){txt('planned','未通过编译');msg(e.message,true)}
@@ -66,6 +89,7 @@ async function photo(file){
   const g=small.getContext('2d');g.imageSmoothingQuality='high';g.drawImage($('src'),0,0,64,64);
   const data=g.getImageData(0,0,64,64).data;
   base=Uint8Array.from({length:4096},(_,i)=>Math.round(.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2]));
+  if(binary)$('mask').value='photo';
   compile();
  }catch(e){msg('无法解码照片，请换用 JPG 或 PNG',true)}
  finally{busy=false;lock()}
@@ -73,27 +97,45 @@ async function photo(file){
 function trace(r){
  const body=$('trace');body.replaceChildren();
  const count=Math.min(r.cycles,32);
- r.trace.slice(0,count).forEach((v,i)=>{
-  const bits=(j,len=1)=>Math.floor(v/2**j)%2**len;
+ txt('traceTitle','五级流水线 · '+(r.offline?'离线模拟':'板端')+'末 32 拍');
+ (r.offline?r.frames:r.trace.slice(0,count)).forEach((v,i)=>{
   const tr=body.insertRow(),cell=s=>tr.insertCell().textContent=s;
   cell(r.cycles-count+i+1);
-  for(let j=0;j<5;j++)cell(bits(34-j)?bits(j*6,6):'–');
-  if(bits(43)){
-   tr.className=bits(42)===bits(44)?'hit':'bad';
-   cell((bits(42)?'跳':'顺序')+' / '+(bits(44)?'跳':'顺序'));
-  }else cell(bits(35)?'停顿':'');
+  const bits=(j,len=1)=>Math.floor(v/2**j)%2**len;
+  const frame=r.offline?v:{stages:Array.from({length:5},(_,j)=>bits(34-j)?bits(j*6,6):null),
+    resolved:bits(43),idPredicted:bits(42),actual:bits(44),stall:bits(35)};
+  frame.stages.forEach(j=>cell(j??'–'));
+  if(frame.resolved){
+   tr.className=frame.idPredicted===frame.actual?'hit':'bad';
+   cell((frame.idPredicted?'跳':'顺序')+' / '+(frame.actual?'跳':'顺序'));
+  }else cell(frame.stall?'停顿':'');
  });
 }
-function show(r){
+function show(r,p=program){
  clearResult();actual=r.n;
  const ok=(r.status&1)&&!(r.status&24)&&r.writes===r.n*r.n&&r.x12===r.n;
- const name=r.status&32?'dynamic':'static';
+ const name=(r.offline?r.predict:r.status&32)?'dynamic':'static';
+ const source=r.offline?'离线模拟':'实板';
  const rate=r.branches?((1-r.misses/r.branches)*100).toFixed(2)+'%':'—';
  txt('actual',dim(r.n));txt('cycles',r.cycles);txt('miss',r.misses+' / '+r.branches);txt('rate',rate);
  trace(r);
- if(general){
+ if(binary){
+   actual=8;
+   const bits=Binary.unpack(r.hi,r.x12),ref=Pixels.reference(p.bits);
+   const matches=bits.filter((bit,i)=>bit===ref[i]).length;
+   txt('actual',r.retired);
+   canvas('out',bits.map(v=>v*255),8);
+   $('waiting').hidden=true;$('save').disabled=false;
+   txt('save','导出'+source+' PNG ↓');
+   txt('output',source+' · '+p.title);
+   txt('readback','x12 = '+r.x12+'　 DMEM[80] = '+r.hi+'　 停顿 '+r.stalls+' 拍');
+   txt('check',source+' · '+matches+'/64 像素一致');
+   msg(matches===64?'结果与参考轮廓一致':'存在像素差异，请检查程序和位流',matches!==64);
+   r.pixels=bits;
+   txt('binaryCompare',Binary.compare(p,r));
+ }else if(general){
    txt('actual',r.x12|0);txt('check','程序执行完毕');
-   msg('已完成 '+r.retired+' 条指令 · x12 = '+Dmem.hex(r.x12)+' · 写入 '+r.writes+' 个字');
+   msg(source+' · 已完成 '+r.retired+' 条指令 · x12 = '+Dmem.hex(r.x12)+' · 写入 '+r.writes+' 个字');
    Dmem.attach(r,0);
  }else{
  txt('input','板端输入 · '+dim(r.n));canvas('gray',r.gray,r.n);
@@ -107,10 +149,10 @@ function show(r){
  txt('output','实板输出 · '+dim(r.n));txt('check','已回读 '+r.writes+' 像素');
  msg('完成 · x12 = '+r.x12+'，DMEM 从 0x2000 起连续写入 '+r.writes+' 字节');
  }
- const key=JSON.stringify([program.words,r.gray]);
+ const key=JSON.stringify([source,p.words,p.mode,p.bits,r.gray]);
  if(key!==lastKey){resetRows();lastKey=key}
  rows[name]=r;
- [r.cycles,r.misses,rate,general?String(r.x12|0):dim(r.n)].forEach((v,i)=>$(name).cells[i+1].textContent=v);
+ [r.cycles,r.misses,rate,general?String(r.x12|0):dim(actual)].forEach((v,i)=>$(name).cells[i+1].textContent=v);
  if(rows.static&&rows.dynamic){
   const equal=rows.static.x12===rows.dynamic.x12&&rows.static.pixels.every((v,i)=>v===rows.dynamic.pixels[i]);
   txt('compare',equal?'输出一致 · 动态节省 '+(rows.static.cycles-rows.dynamic.cycles)+' 拍':'两次输出不同，请检查程序');
@@ -135,16 +177,30 @@ async function poll(){
  }catch(e){online=false;txt('link',e.message)}
  finally{polling=false;lock()}
 }
-$('run').onclick=async()=>{
- busy=true;observing=false;lock();clearResult();msg(general?'正在下发程序…':'正在下发程序与灰度图…');
+async function run(offline){
+ const p=program,predict=!!Number($('predict').value);
+ busy=true;observing=false;lock();clearResult();
+ msg(offline?'正在离线模拟…':general||binary?'正在下发程序…':'正在下发程序与灰度图…');
  try{
-  const r=general?await Dmem.post('/execute',{words:program.words,predict:+$('predict').value}):await request('/run',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({...program,predict:+$('predict').value,gray:btoa(String.fromCharCode(...base))})});
-  if(!general&&r.n!==program.n)throw Error('板端边长与本次程序不一致');
-  show(r);stamp=signature(r);observing=!!r.manual;
+  if(binary){
+   const result=await Binary.readback(p,predict,offline);
+   show(result,p);return;
+  }
+  if(offline){
+   const sim=Sim.run({choice:1,words:p.words,predict});
+   show({...sim.stats,memory:sim.memory,x12:sim.x12,branches:sim.predictor.branches,misses:sim.predictor.misses,
+         predict,pixels:[],offline:true,frames:sim.frames.slice(-32),writes:sim.frames.filter(f=>f.write).length},p);
+   return;
+  }
+  const r=general?await Dmem.post('/execute',{words:p.words,predict:+predict}):await request('/run',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({...p,predict:+predict,gray:btoa(String.fromCharCode(...base))})});
+  if(!general&&r.n!==p.n)throw Error('板端边长与本次程序不一致');
+  show(r,p);stamp=signature(r);observing=!!r.manual;
  }catch(e){msg(e.message,true)}
  finally{busy=false;lock()}
-};
+}
+$('run').onclick=()=>run(false);
+$('simulate').onclick=()=>run(true);
 $('save').onclick=()=>{
  const a=document.createElement('a');a.href=$('out').toDataURL('image/png');
  a.download='rv32-convolution-'+actual+'x'+actual+'.png';a.click();
@@ -152,14 +208,20 @@ $('save').onclick=()=>{
 $('toggle').onclick=()=>{$('words').hidden=!$('words').hidden;txt('toggle',$('words').hidden?'查看机器码':'收起机器码')};
 $('file').onchange=e=>{if(e.target.files.length)photo(e.target.files[0]);e.target.value=''};
 $('demo').onclick=async()=>photo(await (await fetch('/cat.png')).blob());
-$('reset').onclick=()=>{$('asm').value=general?arithmetic:template;compile()};
+$('reset').onclick=()=>{
+ if(binary){$('mask').value='heart';$('algorithm').value='rv32i'}
+ else $('asm').value=general?arithmetic:template;
+ compile();
+};
+$('mask').onchange=$('algorithm').onchange=compile;
 $('asm').oninput=compile;
 $('mode').onchange=()=>{
- const next=$('mode').value==='general';
- if(next!==general){
-  if(next)photoDraft=$('asm').value;else generalDraft=$('asm').value;
-  general=next;$('asm').value=general?generalDraft:photoDraft;
- }
+ if(general)generalDraft=$('asm').value;
+ else if(!binary)photoDraft=$('asm').value;
+ if(binary)binaryPredict=$('predict').value;else photoPredict=$('predict').value;
+ general=$('mode').value==='general';binary=$('mode').value==='binary';
+ $('predict').value=binary?binaryPredict:photoPredict;
+ $('asm').value=general?generalDraft:binary?'':photoDraft;
  compile();
 };
 $('predict').onchange=()=>{observing=false;clearResult();preview();msg('策略已更改，等待重新发送')};

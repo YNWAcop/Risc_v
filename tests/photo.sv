@@ -1,7 +1,58 @@
+`timescale 1ns/1ps
 module tb_photo;
  reg clk=0, reset=1; reg [31:0] sel=0;
  wire [31:0] mon;
- photo dut(.clk(clk),.reset(reset),.sw(4'd0),.btn(4'd0),.sel(sel),.monitor(mon));
+ // Hardware path: CPU outputs -> real conv_ip -> CPU input, as in the BD.
+ wire center, edge_out;
+ wire [3:0] neighbors;
+ conv_ip conv_ip_0(.center(center),.neighbors(neighbors),.edge_out(edge_out));
+ photo dut(.clk(clk),.reset(reset),.sw(4'd0),.btn(4'd0),.sel(sel),.monitor(mon),
+           .conv_center(center),.conv_neighbors(neighbors),.conv_edge(edge_out));
+ integer hits=0, probe_log;
+ always @(posedge clk) begin
+   if (dut.clear) hits<=0;
+   else if (dut.core.dbg_xlap_ex) begin
+     hits<=hits+1;
+     if (dut.core.dbg_alu !== {31'b0,edge_out} ||
+         edge_out !== (center && neighbors!=15))
+       $fatal(1,"invalid XLAP EX result");
+     $fdisplay(probe_log,"%0t %0d %b %04b %b %08h",$time,dut.cycles,center,neighbors,edge_out,dut.core.dbg_alu);
+   end
+ end
+ // 10 fields then 64 IMEM slots, emitted by tests/xlap.cjs.
+ task binary_cases;
+   integer fixture, count, test_id, j;
+   reg [31:0] vec[0:73];
+   begin
+     fixture=$fopen("xlap.hex","r");
+     probe_log=$fopen("xlap-ex.txt","w");
+     if(!fixture || !probe_log || $fscanf(fixture,"%h",count)!=1 || count<59)
+       $fatal(1,"missing XLAP fixtures");
+     for(test_id=0;test_id<count;test_id=test_id+1) begin
+       for(j=0;j<74;j=j+1)
+         if($fscanf(fixture,"%h",vec[j])!=1)$fatal(1,"short vector %d",test_id);
+       send('h40000200 | (vec[1]<<8) | vec[0]);
+       for(j=0;j<vec[0];j=j+1) begin
+         send('h10000000 | vec[10+j][15:0]);
+         send('h20000000 | (j<<16) | vec[10+j][31:16]);
+       end
+       send('h50000000);
+       wait(dut.done || dut.timeout);
+       @(negedge clk);sel='hc0000050;#1;
+       if(dut.bad || dut.timeout || dut.x12!==vec[2] || mon!==vec[3] ||
+          hits!==vec[4] || dut.cycles!==vec[5] || dut.retired!==vec[6] ||
+          dut.stalls!==vec[7] || dut.fwds!==vec[8] || dut.reds!==vec[9])
+         $fatal(1,"case=%0d x12=%h hi=%h hits=%d cycles=%d retired=%d stalls=%d fwds=%d redirects=%d",
+           test_id,dut.x12,mon,hits,dut.cycles,dut.retired,dut.stalls,dut.fwds,dut.reds);
+       $display("XLAP CASE %0d x12=%0d DMEM80=%0d EX=%0d cycles=%0d retired=%0d stalls=%0d",
+                test_id,dut.x12,mon,hits,dut.cycles,dut.retired,dut.stalls);
+       @(negedge clk);sel=0;
+     end
+     $fclose(fixture);
+     $fclose(probe_log);
+     $display("XLAP RTL PASS %0d", count);
+   end
+ endtask
  always #10 clk=~clk;
  task send(input [31:0] v);
  begin @(negedge clk);sel=v;repeat(2) @(negedge clk);sel=0;end endtask
@@ -45,6 +96,7 @@ module tb_photo;
  initial begin
   $readmemh("prog.hex",prog);
   repeat(5) @(negedge clk);reset=0;
+  binary_cases;
   classroom;
   $readmemh("cat.hex",cat);
   for(source=0;source<=1;source=source+1)for(n=8;n<=64;n=n*2)begin

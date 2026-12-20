@@ -1,0 +1,93 @@
+CONV PASS 32/32
+XLAP CASE 0 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 1 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 2 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 3 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 4 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 5 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 6 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 7 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 8 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 9 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 10 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 11 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 12 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 13 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 14 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 15 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 16 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 17 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 18 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 19 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 20 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 21 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 22 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 23 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 24 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 25 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 26 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 27 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 28 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 29 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 30 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 31 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 32 x12=1 DMEM80=1 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 33 x12=0 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 34 x12=7 DMEM80=0 EX=1 cycles=12 retired=6 stalls=1
+XLAP CASE 35 x12=0 DMEM80=0 EX=1 cycles=11 retired=5 stalls=1
+XLAP CASE 36 x12=3 DMEM80=0 EX=1 cycles=12 retired=5 stalls=1
+XLAP CASE 37 x12=4 DMEM80=0 EX=1 cycles=9 retired=4 stalls=0
+XLAP CASE 38 x12=7 DMEM80=0 EX=0 cycles=10 retired=5 stalls=0
+XLAP CASE 39 x12=1109661696 DMEM80=2382402 EX=0 cycles=1319 retired=1187 stalls=64
+XLAP CASE 40 x12=1109661696 DMEM80=2382402 EX=64 cycles=1383 retired=1251 stalls=64
+XLAP CASE 41 x12=1109661696 DMEM80=2382402 EX=0 cycles=1258 retired=1187 stalls=64
+XLAP CASE 42 x12=1109661696 DMEM80=2382402 EX=64 cycles=1322 retired=1251 stalls=64
+XLAP CASE 43 x12=0 DMEM80=0 EX=0 cycles=1309 retired=1177 stalls=64
+XLAP CASE 44 x12=0 DMEM80=0 EX=64 cycles=1373 retired=1241 stalls=64
+XLAP CASE 45 x12=0 DMEM80=0 EX=0 cycles=1248 retired=1177 stalls=64
+XLAP CASE 46 x12=0 DMEM80=0 EX=64 cycles=1312 retired=1241 stalls=64
+XLAP CASE 47 x12=0 DMEM80=16 EX=0 cycles=1310 retired=1178 stalls=64
+XLAP CASE 48 x12=0 DMEM80=16 EX=64 cycles=1374 retired=1242 stalls=64
+XLAP CASE 49 x12=0 DMEM80=16 EX=0 cycles=1249 retired=1178 stalls=64
+XLAP CASE 50 x12=0 DMEM80=16 EX=64 cycles=1313 retired=1242 stalls=64
+XLAP CASE 51 x12=607911936 DMEM80=15396 EX=0 cycles=1311 retired=1179 stalls=64
+XLAP CASE 52 x12=607911936 DMEM80=15396 EX=64 cycles=1375 retired=1243 stalls=64
+XLAP CASE 53 x12=607911936 DMEM80=15396 EX=0 cycles=1250 retired=1179 stalls=64
+XLAP CASE 54 x12=607911936 DMEM80=15396 EX=64 cycles=1314 retired=1243 stalls=64
+XLAP CASE 55 x12=1516649472 DMEM80=4351614 EX=0 cycles=1323 retired=1191 stalls=64
+XLAP CASE 56 x12=1516649472 DMEM80=4351614 EX=64 cycles=1387 retired=1255 stalls=64
+XLAP CASE 57 x12=1516649472 DMEM80=4351614 EX=0 cycles=1262 retired=1191 stalls=64
+XLAP CASE 58 x12=1516649472 DMEM80=4351614 EX=64 cycles=1326 retired=1255 stalls=64
+XLAP RTL PASS 59
+LAB PASS menu=2 cycles=11 x12=2
+LAB PASS menu=3 cycles=11 x12=11
+LAB PASS menu=4 cycles=12 x12=4294967284
+LAB PASS menu=5 cycles=11 x12=13
+LAB PASS menu=6 cycles=11 x12=7
+LAB PASS menu=7 cycles=11 x12=80
+LAB PASS menu=8 cycles=11 x12=1
+LAB PASS menu=9 cycles=11 x12=0
+LAB PASS menu=10 cycles=11 x12=13
+LAB PASS menu=11 cycles=9 x12=10
+LAB PASS menu=12 cycles=10 x12=8
+LAB PASS menu=13 cycles=9 x12=8
+LAB PASS menu=14 cycles=12 x12=7
+LAB PASS menu=15 cycles=10 x12=84
+LAB PASS menu=16 cycles=9 x12=8
+LAB PASS menu=1 cycles=11 x12=13
+PASS N=          8 image=          0 dynamic=          0 cycles=      1977 branches=        72 misses=        63
+PASS N=          8 image=          0 dynamic=          1 cycles=      1924 branches=        72 misses=        11
+PASS N=         16 image=          0 dynamic=          0 cycles=      7785 branches=       272 misses=       255
+PASS N=         16 image=          0 dynamic=          1 cycles=      7548 branches=       272 misses=        19
+PASS N=         32 image=          0 dynamic=          0 cycles=     30921 branches=      1056 misses=      1023
+PASS N=         32 image=          0 dynamic=          1 cycles=     29932 branches=      1056 misses=        35
+PASS N=         64 image=          0 dynamic=          0 cycles=    123273 branches=      4160 misses=      4095
+PASS N=         64 image=          0 dynamic=          1 cycles=    119244 branches=      4160 misses=        67
+PASS N=          8 image=          1 dynamic=          0 cycles=      1977 branches=        72 misses=        63
+PASS N=          8 image=          1 dynamic=          1 cycles=      1924 branches=        72 misses=        11
+PASS N=         16 image=          1 dynamic=          0 cycles=      7785 branches=       272 misses=       255
+PASS N=         16 image=          1 dynamic=          1 cycles=      7548 branches=       272 misses=        19
+PASS N=         32 image=          1 dynamic=          0 cycles=     30921 branches=      1056 misses=      1023
+PASS N=         32 image=          1 dynamic=          1 cycles=     29932 branches=      1056 misses=        35
+PASS N=         64 image=          1 dynamic=          0 cycles=    123273 branches=      4160 misses=      4095
+PASS N=         64 image=          1 dynamic=          1 cycles=    119244 branches=      4160 misses=        67
