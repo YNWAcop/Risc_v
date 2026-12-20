@@ -1,5 +1,11 @@
 # 单核 RV32 实验台 · 照片与编程 / 流水线实验
 
+## XLAP 独立卷积 IP
+
+运行 `Run-Web.cmd --preview`，打开 [实验台](http://127.0.0.1:8765/)，选择 **8×8 二值 · XLAP**。用静态预测和默认爱心，先后运行普通指令和 XLAP 模板即可对照结果。两个版本在 XSim 中均匹配 64/64 像素，分别消耗 1319 和 1383 拍。原 8～64 灰度程序独立保留。
+
+[实验步骤、指令编码、重建与 ILA 触发](docs/XLAP.md) · [仿真结果](docs/evidence/xlap-rtl.txt) · [短程序波形](docs/evidence/xlap.vcd)
+
 本分支以照片卷积为主线。一个 AXI GPIO 从设备（0x41200000，两个 32 位通道分别用于命令和回读）、一个 photo_0、一个 rv32_pipeline 实例。板载按键和网页操作共享这一个核和同一套 ILA。PS UART1 仍负责电脑串口。旧版双核源文件作为历史参考保留，未加入 hw/photo 的 BD。不要使用旧版 board/unified、旧 HTML 或旧版演示步骤。
 
 ## 两页共用一套硬件
@@ -40,7 +46,7 @@
 
 配置页从上传照片重新采样，会覆盖当前手绘。手动模式只改首条指令的 N 立即数，保留其余程序；网页显示本次板端边长。切回汇编控制请重新下发。手绘只保留当前尺寸。拨码原来的循环优化选择已改为选择分辨率。
 
-## 计算与信号
+## 原灰度程序的计算与信号
 
 完整的 38 条程序见 web/photo/kernel.s。第一条必须编码为 addi x12,x0,N，汇编模式 N 为 8～64 的整数，允许其他非预设尺寸。IMEM 最多 64 条。照片专用存储接口读取使用 LBU，输入地址 0，行距 66，首像素地址 67。用中间像素乘 8 减八邻域之和，绝对值大于 LIMIT 写 255，否则写 0。SB 必须从 0x2000 开始连续输出 N² 个字节，x12 最终保持 N。界面检查写入计数和状态。无效程序最长运行 200 万拍。此数据接口不提供旧版通用 LW/SW 菜单。
 
@@ -48,7 +54,7 @@ Vivado 2025.2 打开 Hardware Manager → Open Target → Auto Connect。选 xc7
 
 ## 复测
 
-- Vivado 2025.2 生成的实现时序 WNS +2.061 ns，WHS +0.024 ns。沿用板卡 PS 预设，生成时有 DDR DQS 负走线延迟警告，ARM 固件和栈使用 OCM，图片数据位于 PL。未验证实板。
+- Vivado 2025.2 在 50 MHz 下实现 XLAP，WNS +1.756 ns，WHS +0.008 ns。内部无未约束端点，按键、拨码和 LED 没有设置外部 I/O 延时。详见[检查说明](docs/XLAP.md#硬件构建记录)。沿用板卡 PS 预设，生成时有 DDR DQS 负走线延迟警告，ARM 固件和栈使用 OCM，图片数据位于 PL。未验证实板。
 - PowerShell 运行 ./tests/photo.ps1（需要 Node、Vivado），另运行 python tests/photo_protocol.py。tests/lab-results.txt 记录 15 项菜单和 1 项自编程序的硬件仿真，逐程序核对全部 64 个 DMEM 字。XSim 逐像素测试结果见 tests/photo-results.txt。image=1 是用浏览器从仓库中 chelsea.png 采样的真实照片。tests/cat64-rtl.hex 是仿真输出，每行一像素。以下为仿真，串口传输时间不计入 CPU 周期。
 
 | 边长 | 分支数 | 静态周期 / 误判 | 动态周期 / 误判 |
@@ -58,4 +64,4 @@ Vivado 2025.2 打开 Hardware Manager → Open Target → Auto Connect。选 xc7
 | 32 | 1056 | 30921 / 1023 | 29932 / 35 |
 | 64 | 4160 | 123273 / 4095 | 119244 / 67 |
 
-重建请在无空格英文路径下用 Vivado Tcl Console 执行 source {完整路径/hw/photo/build_hardware.tcl}。将 hw/photo/output 中的 BIT、LTX、XSA、ps7_init.tcl 一起复制进 board/photo。运行 sw/photo/build.cmd 生成 ARM ELF。原来的 PS 控制程序、启动协议与本版不兼容。
+重建请在干净的短英文路径下用 Vivado Tcl Console 执行 `source {完整路径/hw/photo/build_hardware.tcl}`。将 hw/photo/output 中的 BIT、LTX、XSA、ps7_init.tcl 和报告一起复制进 board/photo，然后执行 `python tests/check_photo_build.py`。运行 sw/photo/build.cmd 生成 ARM ELF。原来的 PS 控制程序、启动协议与本版不兼容。
