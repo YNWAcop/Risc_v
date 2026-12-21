@@ -12,17 +12,18 @@
 <div id="photoBlock"><div class="bar"><h2>图像对照</h2><span id="check">等待发送</span></div>
 <div id="binaryTools" hidden>
 <div class="row">
-<select id="binarySize" aria-label="二值分辨率"><option value="8">8 × 8</option><option value="16">16 × 16</option><option value="32">32 × 32</option><option value="64">64 × 64</option></select>
+<select id="binarySize" aria-label="二值分辨率"><option value="8">8 × 8 打包</option><option value="16">16 × 16</option><option value="32">32 × 32</option><option value="64">64 × 64</option></select>
 <select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo">当前照片 · 自动或手动分割</option></select>
 <select id="algorithm" aria-label="指令模板"><option value="rv32i">普通指令</option><option value="xlap">XLAP · 独立 IP</option></select>
 </div>
+<div id="originRow"><span id="originName"></span> <button id="usePhoto" type="button">使用当前照片</button></div>
 <div id="thresholdRow" hidden><select id="seg"><option value="auto">自动分割 · 彩色</option><option value="manual">手动 · 灰度</option></select><label for="threshold">阈值</label>
 <input id="threshold" type="range" min="0" max="255" value="128">
 <output id="cutoff" for="threshold">128</output></div><p id="segmentInfo"></p>
 <p id="readback" role="status"></p>
 <p id="binaryCompare" role="status"></p>
 </div>
-<div class="pictures">
+<p id="diagnosis" role="status"></p><div class="pictures">
 <figure id="originalPhoto"><figcaption>原始照片 <em id="original"></em></figcaption><canvas id="src" width="384" height="384"></canvas></figure>
 <figure id="reference" hidden><figcaption id="referenceTitle">参考轮廓</figcaption><canvas id="expected" width="8" height="8"></canvas></figure>
 <figure><figcaption id="input">灰度采样</figcaption><canvas id="gray" width="64" height="64"></canvas></figure>

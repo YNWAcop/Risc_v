@@ -12,20 +12,41 @@ let photoPredict='1',binaryPredict='1';
 let base,program,template,online=false,busy=false,observing=false,stamp='',lastKey='',rows={},actual=0;
 function msg(s,error=false){txt('notice',s);$('notice').classList.toggle('bad',error)}
 function lock(){
- for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm','binarySize','threshold','seg'])$(id).disabled=busy;
+ for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm','binarySize','threshold','seg','usePhoto'])$(id).disabled=busy;
  $('simulate').disabled=busy||!program;
  $('run').disabled=busy||!program||!online||(!general&&!binary&&!base);
 }
 function canvas(id,data,n){
  const c=$(id);c.width=c.height=n;
- const ctx=c.getContext('2d'),img=ctx.createImageData(n,n);
+ const ctx=c.getContext('2d',{willReadFrequently:true}),img=ctx.createImageData(n,n);
  data.forEach((v,i)=>img.data.set([v,v,v,255],i*4));ctx.putImageData(img,0,0);
+}
+// Count the data before drawing, then check the actual canvas backing pixels.
+function diagnose(input,ref,out,source=''){
+ const count=a=>a.reduce((k,v)=>k+Number(v>0),0);
+ const n=count(input),m=ref?count(ref):null,k=out?count(out):null;
+ const fields=['输入非零 '+n+'/'+input.length];
+ if(ref)fields.push('参考轮廓 '+m);
+ if(out)fields.push(source+'输出非零 '+k);
+ let why='';
+ if(!n&&binary&&$('mask').value==='black')why='当前选择了全黑测试图案，点击「使用当前照片」切回照片';
+ else if(!n)why=binary?'输入已全黑，请检查采样尺寸、自动分割和阈值':'采样灰度全零，请检查原图';
+ else if(out&&!k)why=ref&&m?'参考有轮廓，结果全零，请核对程序和读取结果':binary?'没有提取到轮廓':'卷积结果全零，可尝试降低 LIMIT';
+ if(out){
+   const c=$('out'),rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   if(out.some((v,i)=>rgba[4*i]!==v))why='数据与画布像素不一致，请检查浏览器渲染';
+   else if(k)fields.push('画布像素已核对');
+ }
+ $('diagnosis').classList.toggle('bad',!!why);
+ txt('diagnosis',fields.concat(why?[why]:[]).join(' · '));
 }
 function preview(){
  if(binary&&program){
   const {n,bits}=program;
   canvas('gray',bits.map(v=>v*255),n);
-  canvas('expected',Pixels.reference(bits,n).map(v=>v*255),n);
+  const ref=Pixels.reference(bits,n);
+  canvas('expected',ref.map(v=>v*255),n);
+  diagnose(bits,ref);
   txt('referenceTitle','参考轮廓 · '+dim(n));
   txt('input','二值输入 · '+dim(n));
   return;
@@ -36,7 +57,7 @@ function preview(){
  txt('input','采样预览 · '+dim(n));
 }
 function clearResult(){
- txt('readback','');txt('binaryCompare','');txt('traceTitle','五级流水线 · 末 32 拍');
+ txt('diagnosis','');txt('readback','');txt('binaryCompare','');txt('traceTitle','五级流水线 · 末 32 拍');
  $('replay').hidden=true;txt('strategy','预测命中率');txt('waiting','等待运行');txt('save','导出板端 PNG ↓');
  Dmem.reset();$('out').width=64;$('waiting').hidden=false;$('save').disabled=true;
  txt('output',binary?'运行结果':'板端卷积');txt('check',binary?'等待运行':'等待发送');
@@ -127,11 +148,12 @@ function compile(event){
  txt('run',hand?'下发照片和程序 · 等待按键':'编译并发送到开发板 →');
  try{
   if(binary){
-   const size=Number($('binarySize').value);
+   $('usePhoto').hidden=color||!base;
+   txt('originName',color?'当前输入 · 彩色照片 → 二值分割':'当前输入 · 测试图案「'+$('mask').selectedOptions[0].textContent+'」');
    $('thresholdRow').hidden=$('mask').value!=='photo';
    txt('cutoff',$('threshold').value);
-   txt('hint',(size===8?'可直接编辑汇编或机器码。8×8 图案写在初始化指令中，切换图案分别保留草稿。结果高位存入 DMEM[80]，低位写入 x12。':'编辑 .equ N 可改为 16、32、64。保留 x12 边长，从 0x2000 连续写入 0 或 255。')+' 支持标签和 XLAP，最多 64 条。');
    program=binaryEditor(event?.target===$('asm'));
+   txt('hint',(program.n===8?'可直接编辑汇编或机器码。8×8 图案写在初始化指令中，切换图案分别保留草稿。结果高位存入 DMEM[80]，低位写入 x12。':'首行 .equ N 可改为 16、32、64。保留 x12 边长，从 0x2000 连续写入 0 或 255。')+' 支持标签和 XLAP，最多 64 条。');
    txt('planned',program.title+' · '+program.words.length+' 条');
    txt('words',program.words.map(w=>Dmem.hex(w)).join('\n'));
    preview();msg('已编译窗口内容 · 可离线模拟或发送到开发板');lock();return;
@@ -151,14 +173,17 @@ async function photo(file){
  try{
   const img=await createImageBitmap(file),w=img.width,h=img.height,d=Math.min(w,h);
   txt('original',w+'×'+h);
-  const ctx=$('src').getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,384,384);
+  const ctx=$('src').getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,384,384);
   ctx.drawImage(img,(w-d)/2,(h-d)/2,d,d,0,0,384,384);img.close();
   const small=document.createElement('canvas');small.width=small.height=64;
-  const g=small.getContext('2d');g.imageSmoothingQuality='high';g.drawImage($('src'),0,0,64,64);
+  const g=small.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage($('src'),0,0,64,64);
   const data=g.getImageData(0,0,64,64).data;
   base=Uint8Array.from({length:4096},(_,i)=>Math.round(.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2]));
   channels=[0,1,2].map(c=>Uint8Array.from({length:4096},(_,i)=>data[i*4+c]));
-  if(file instanceof File||binary){$('mask').value='photo';$('seg').value='auto'}
+  if(file instanceof File||binary){
+    $('mask').value='photo';$('seg').value='auto';
+    if($('binarySize').value==='8')$('binarySize').value='32';
+  }
   compile();
  }catch(e){msg('无法解码照片，请换用 JPG 或 PNG',true)}
  finally{busy=false;lock()}
@@ -205,7 +230,9 @@ function show(r,p=program){
    const ref=Pixels.reference(p.bits,p.n);
    const matches=bits.filter((bit,i)=>bit===ref[i]).length;
    txt('actual',r.retired);
-   canvas('out',bits.map(v=>v*255),p.n);
+   const output=bits.map(v=>v*255);
+   canvas('out',output,p.n);
+   diagnose(p.bits,ref,output,source);
    $('waiting').hidden=true;$('save').disabled=false;
    txt('save','导出'+source+' PNG ↓');
    txt('output',source+' · '+p.title);
@@ -229,7 +256,7 @@ function show(r,p=program){
   return;
  }
  saveReplay(p,r,r.pixels,r.gray,false);
- canvas('out',r.pixels,r.n);$('waiting').hidden=true;$('save').disabled=false;
+ canvas('out',r.pixels,r.n);diagnose(r.gray,null,r.pixels,source);$('waiting').hidden=true;$('save').disabled=false;
  txt('output',source+'输出 · '+dim(r.n));txt('save','导出'+source+' PNG ↓');txt('check',source+' · '+r.writes+' 像素');
  msg(source+'完成 · x12 = '+r.x12+'，DMEM 从 0x2000 起连续写入 '+r.writes+' 字节');
  }
@@ -305,7 +332,14 @@ $('reset').onclick=()=>{
  else $('asm').value=general?arithmetic:template;
  compile();
 };
-$('binarySize').onchange=$('mask').onchange=$('algorithm').onchange=compile;
+$('binarySize').onchange=$('algorithm').onchange=compile;
+$('usePhoto').onclick=()=>{
+ $('seg').value='auto';$('mask').value='photo';$('mask').onchange();
+};
+$('mask').onchange=()=>{
+ if($('mask').value==='photo'&&$('binarySize').value==='8')$('binarySize').value='32';
+ compile();
+};
 $('threshold').oninput=()=>{$('seg').value='manual';compile()};
 $('seg').onchange=compile;
 $('asm').oninput=compile;

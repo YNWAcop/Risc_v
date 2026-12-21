@@ -35,6 +35,7 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     assert.equal(await el('run').isDisabled(),true);
     for (const sample of ['heart','dot','square','black','pet','photo']){
       await select('mask',sample);
+      await select('binarySize','8');
       for(const algorithm of ['rv32i','xlap']){
         await select('algorithm',algorithm);
         assert.equal((await el('asm').inputValue()).includes('XLAP'),algorithm==='xlap');
@@ -129,6 +130,10 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     // Upload a real photo, run both programs and predictors at every large size.
     await el('file').setInputFiles(path.join(__dirname,'../web/panel64_live/assets/chelsea.png'));
     await page.waitForFunction(()=>document.querySelector('#mask').value==='photo');
+    assert.match(await el('asm').inputValue(),/^\.equ N, 32/);
+    await el('simulate').click();
+    console.log('cat',await value('diagnosis'));
+    assert.match(await value('diagnosis'),/输出非零 [1-9].*画布像素已核对/);
     for(const n of [16,32,64]){
       await select('binarySize',String(n));
       for(const alg of ['rv32i','xlap']){
@@ -218,6 +223,8 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     await el('file').setInputFiles({name:'bright.png',mimeType:'image/png',buffer:Buffer.from(pngData,'base64')});
     await page.waitForFunction(()=>document.querySelector('#segmentInfo').textContent.includes('2048 / 4096'));
     await el('simulate').click();
+    console.log('color',await value('diagnosis'));
+    assert.match(await value('diagnosis'),/输出非零 [1-9].*画布像素已核对/);
     await el('replay').click();
     await page.waitForFunction(()=>document.querySelector('#memValue').textContent.includes('0x2000'));
     await el('firstInput').click();
@@ -237,6 +244,14 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     await el('simulate').click();
     await el('replay').click();
     await page.waitForFunction(()=>document.querySelector('#memValue').textContent.includes('0x50'));
+    await page.goto(String(url).trim());
+    await page.waitForFunction(()=>document.querySelector('#planned').textContent.includes('38'));
+    await select('mode','binary');
+    await select('mask','black');
+    assert.match(await value('diagnosis'),/全黑测试图案/);
+    await el('usePhoto').click();
+    assert.equal(await el('originalPhoto').isVisible(),true);
+    assert.match(await el('asm').inputValue(),/^\.equ N, 32/);
     assert.deepEqual(errors,[]);
     console.log('UI PASS 8/16/32/64, real photo upload, 64x64 PNG, DMEM, drafts, mock board and truncated output');
   }finally{await browser.close()}
