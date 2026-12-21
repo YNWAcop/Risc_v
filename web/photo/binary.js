@@ -70,6 +70,32 @@ const Binary = (() => {
     const p=n===8?pixels.compile(bits,mode):{words:photoProgram(n,mode),mode,bits};
     return {...p,n,sample,title:mode==='xlap'?'XLAP':'普通指令'};
   }
+  // Branch labels keep targets correct when an instruction is inserted.
+  function source(p,decode){
+    const lines=p.words.map(w=>decode(w));
+    if(p.n===8){
+      lines[p.loop]='pixel: '+lines[p.loop];
+      lines[lines.length-2]='BNE x2, x3, pixel';
+    }else{
+      lines[0]='.equ N, '+p.n+'\nADDI x12, x0, N';
+      lines[4]='row: '+lines[4];
+      lines[5]='pixel: '+lines[5];
+      lines[lines.length-4]='BNE x11, x0, pixel';
+      lines[lines.length-2]='ADDI x2, x2, 66-N';
+      lines[lines.length-1]='BNE x10, x0, row';
+    }
+    return lines.join('\n');
+  }
+  function edit(text,packed){
+    const size=/^\s*\.equ\s+n[\s,，]+(\d+)\s*(?:[#;]|\/\/|$)/im.exec(text);
+    const src=size?text.replace(/\b66-N\b/gi,String(66-Number(size[1]))):text;
+    const {words}=assembler.assemble(src,()=>{throw Error('请用左侧图案选择输入，不支持 .image')});
+    const n=packed?8:words[0]>>>20;
+    if(!packed&&((words[0]&0xfffff)!==0x613||![16,32,64].includes(n)))
+      throw Error('大图首条应为 ADDI x12, x0, N，N 取 16、32 或 64。8×8 请用尺寸菜单切换。');
+    if(!packed&&size&&Number(size[1])!==n)throw Error('N 与首条指令边长不一致');
+    return {n,words,mode:words.some(w=>(w&0xfe00707f)===11)?'xlap':'rv32i'};
+  }
   function photoBytes(p){
     // The PS always accepts 4096 bytes, then samples each cell at its center.
     const scale=64/p.n;
@@ -82,6 +108,7 @@ const Binary = (() => {
   async function readback(p,predict,offline){
     if(offline){
       const r=Sim.run({choice:1,words:p.words,predict,photo:p.n>8?p:null});
+      if(p.n>8&&r.pixels.some(v=>v!==0&&v!==255))throw Error('二值程序应逐像素写入 0 或 255');
       return {...r.stats,x12:r.x12,hi:p.n===8?r.memory[20].value:undefined,
               pixels:r.pixels,writes:r.pixels?.length,branches:r.predictor.branches,
               misses:r.predictor.misses,frames:r.frames.slice(-32),offline:true,predict};
@@ -109,6 +136,7 @@ const Binary = (() => {
   // Retain a pair only for the same input, execution source and predictor.
   let lastKey='',pair={};
   function compare(p,r){
+    if(p.custom){lastKey='';pair={};return '自定义程序 · 参考图仍按四邻域内轮廓计算。'}
     const key=JSON.stringify([p.bits,!!r.offline,r.predict]);
     if(key!==lastKey){pair={};lastKey=key}
     pair[p.mode]=r;
@@ -117,6 +145,6 @@ const Binary = (() => {
     const matches=rv32i.pixels.filter((v,i)=>v===xlap.pixels[i]).length;
     return '普通指令 '+rv32i.cycles+' 拍 · XLAP '+xlap.cycles+' 拍 · 两版 '+matches+'/'+p.bits.length+' 像素一致';
   }
-  return {compile,unpack,readback,compare,photoBytes};
+  return {source,edit,compile,unpack,readback,compare,photoBytes};
 })();
 if(typeof module!=='undefined')module.exports=Binary;

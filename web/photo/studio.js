@@ -46,13 +46,37 @@ function resetRows(){
  rows={};lastKey='';txt('compare','同图同程序分别运行两次');
  for(const id of ['static','dynamic'])for(const cell of [...$(id).cells].slice(1))cell.textContent='—';
 }
-function compile(){
+const binaryDrafts=new Map();
+let draftKey='';
+function binaryEditor(editing){
+ const input=$('asm'),size=$('binarySize'),algorithm=$('algorithm').value;
+ const make=n=>Binary.compile($('mask').value,base,algorithm,n,Number($('threshold').value));
+ let p=make(Number(size.value));
+ // Small programs embed the mask as instructions. Large ones receive it via P.
+ const key=()=>algorithm+':'+p.n+(p.n===8?':'+p.bits.join(''):'');
+ if(!editing){
+   draftKey=key();
+   const src=binaryDrafts.get(draftKey)??Binary.source(p,Sim.decode);
+   if(input.value!==src)input.value=src;
+ }
+ const code=input.value;
+ const edited=Binary.edit(code,p.n===8);
+ if(edited.n!==p.n){
+   p=make(edited.n);size.value=String(p.n);
+   draftKey=key();
+   txt('subtitle',dim(p.n)+' 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0');
+ }
+ binaryDrafts.set(draftKey,code);
+ const custom=p.words.join()!==edited.words.join();
+ return {...p,...edited,custom,title:(custom?'自定义 · ':'')+(edited.mode==='xlap'?'XLAP':'普通指令')};
+}
+function compile(event){
  observing=false;clearResult();resetRows();program=null;txt('words','');
  document.body.classList.toggle('general',general);
  $('generalBlock').hidden=!general;$('photoBlock').hidden=general;
  $('binaryTools').hidden=$('reference').hidden=!binary;
  $('originalPhoto').hidden=binary;
- $('asm').readOnly=binary;
+ txt('reset',binary?'恢复当前模板':'恢复示例');
  $('simulate').hidden=!binary&&!general;
  document.querySelector('h1').textContent=binary?'二值内轮廓对照':general?'通用汇编编程':'照片边缘提取';
  txt('subtitle',binary?dim($('binarySize').value)+' 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0':'3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值');
@@ -66,13 +90,11 @@ function compile(){
    const size=Number($('binarySize').value);
    $('thresholdRow').hidden=$('mask').value!=='photo';
    txt('cutoff',$('threshold').value);
-   txt('hint',(size===8?'8×8 程序可复制到通用程序编辑。':'大图通过照片缓冲区读写，x12 保存边长。')+
-     'XLAP 上板时先执行非零自检，再运行整图。');
-   program=Binary.compile($('mask').value,base,$('algorithm').value,size,Number($('threshold').value));
-   $('asm').value=program.words.map(Sim.decode).join('\n');
+   txt('hint',(size===8?'可直接编辑汇编或机器码。8×8 图案写在初始化指令中，切换图案分别保留草稿。结果高位存入 DMEM[80]，低位写入 x12。':'编辑 .equ N 可改为 16、32、64。保留 x12 边长，从 0x2000 连续写入 0 或 255。')+' 支持标签和 XLAP，最多 64 条。');
+   program=binaryEditor(event?.target===$('asm'));
    txt('planned',program.title+' · '+program.words.length+' 条');
    txt('words',program.words.map(w=>Dmem.hex(w)).join('\n'));
-   preview();msg('程序已生成 · 可离线模拟或连接开发板');lock();return;
+   preview();msg('已编译窗口内容 · 可离线模拟或发送到开发板');lock();return;
   }
   const {words}=Assembler.assemble($('asm').value,()=>{throw Error('照片通过数据区装载，请移除 .image')});
   const n=words[0]>>>20;
@@ -138,7 +160,7 @@ function show(r,p=program){
    const stored=p.n===8?'DMEM[80] = '+r.hi:'0x2000 起写入 '+r.writes+' 字节';
    txt('readback','x12 = '+r.x12+'　 '+stored+'　 停顿 '+r.stalls+' 拍');
    txt('check',source+' · '+matches+'/'+ref.length+' 像素一致');
-   msg(matches===ref.length?'结果与参考轮廓一致':'存在像素差异，请检查程序和位流',matches!==ref.length);
+   msg(matches===ref.length?'结果与参考轮廓一致':p.custom?'自定义程序与参考轮廓相差 '+(ref.length-matches)+' 个像素':'存在像素差异，请检查程序和位流',!p.custom&&matches!==ref.length);
    r.pixels=bits;
    txt('binaryCompare',Binary.compare(p,r));
  }else if(general){
@@ -217,7 +239,7 @@ $('toggle').onclick=()=>{$('words').hidden=!$('words').hidden;txt('toggle',$('wo
 $('file').onchange=e=>{if(e.target.files.length)photo(e.target.files[0]);e.target.value=''};
 $('demo').onclick=async()=>photo(await (await fetch('/cat.png')).blob());
 $('reset').onclick=()=>{
- if(binary){$('mask').value='heart';$('algorithm').value='rv32i';$('binarySize').value='8';$('threshold').value='128'}
+ if(binary)binaryDrafts.delete(draftKey);
  else $('asm').value=general?arithmetic:template;
  compile();
 };

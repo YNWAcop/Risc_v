@@ -75,6 +75,30 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     await select('mask','heart');
     await select('algorithm','xlap');
     await select('predict','0');
+    assert.equal(await el('asm').isEditable(),true);
+    const heart=await el('asm').inputValue();
+    await el('asm').fill(heart.replace('XLAP x9, x4, x5','ADDI x9, x0, 0'));
+    await el('simulate').click();
+    assert.match(await value('readback'),/x12 = 0.*DMEM\[80\] = 0/);
+    await el('reset').click();
+    await select('binarySize','16');
+    const source=await el('asm').inputValue();
+    await el('asm').fill(source.replace('N, 16','N, 32')+'\nNOP');
+    assert.equal(await el('binarySize').inputValue(),'32');
+    await el('simulate').click();
+    assert.match(await value('check'),/1024\/1024/);
+    await select('binarySize','16');
+    assert.equal(await el('asm').inputValue(),source);
+    await select('binarySize','32');
+    assert.match(await el('asm').inputValue(),/NOP$/);
+    await el('asm').fill('invalid x3');
+    assert.equal(await el('simulate').isDisabled(),true);
+    await el('reset').click();
+    await el('asm').fill(await value('words'));
+    await el('simulate').click();
+    assert.match(await value('check'),/1024\/1024/);
+    await el('reset').click();
+    await select('binarySize','8');
     // Test only browser transport and revision matching using explicit mock replies.
     const calls=[];
     let old=true;
@@ -162,6 +186,13 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
       assert.equal(await value('check'),'实板 · '+n*n+'/'+n*n+' 像素一致');
     }
     assert.deepEqual(photoCalls,[16,32,64]);
+    const saved=await el('asm').inputValue();
+    await el('asm').fill(saved+'\nNOP');
+    const send=page.waitForRequest(r=>r.url().endsWith('/run'));
+    await el('run').click();
+    assert.equal((await send).postDataJSON().words.at(-1),19);
+    await page.waitForFunction(()=>document.querySelector('#check').textContent.includes('实板'));
+    await el('reset').click();
     truncate=true;
     await el('run').click();
     await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('输出不完整'));
