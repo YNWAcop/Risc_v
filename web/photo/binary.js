@@ -109,7 +109,7 @@ const Binary = (() => {
     if(offline){
       const r=Sim.run({choice:1,words:p.words,predict,photo:p.n>8?p:null});
       if(p.n>8&&r.pixels.some(v=>v!==0&&v!==255))throw Error('二值程序应逐像素写入 0 或 255');
-      return {...r.stats,x12:r.x12,hi:p.n===8?r.memory[20].value:undefined,
+      return {...r.stats,memory:p.n===8?r.memory:undefined,x12:r.x12,hi:p.n===8?r.memory[20].value:undefined,
               pixels:r.pixels,writes:r.pixels?.length,branches:r.predictor.branches,
               misses:r.predictor.misses,frames:r.frames.slice(-32),offline:true,predict};
     }

@@ -8,11 +8,11 @@ sub x13, x1, x2
 sw x12, 0(x0)
 sw x13, 4(x0)`;
 let general=false,binary=false,photoDraft='',generalDraft=arithmetic;
-let photoPredict='1',binaryPredict='0';
+let photoPredict='1',binaryPredict='1';
 let base,program,template,online=false,busy=false,observing=false,stamp='',lastKey='',rows={},actual=0;
 function msg(s,error=false){txt('notice',s);$('notice').classList.toggle('bad',error)}
 function lock(){
- for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm','binarySize','threshold'])$(id).disabled=busy;
+ for(const id of ['asm','file','reset','demo','predict','mode','mask','algorithm','binarySize','threshold','seg'])$(id).disabled=busy;
  $('simulate').disabled=busy||!program;
  $('run').disabled=busy||!program||!online||(!general&&!binary&&!base);
 }
@@ -37,7 +37,7 @@ function preview(){
 }
 function clearResult(){
  txt('readback','');txt('binaryCompare','');txt('traceTitle','五级流水线 · 末 32 拍');
- txt('waiting','等待运行');txt('save','导出板端 PNG ↓');
+ $('replay').hidden=true;txt('strategy','预测命中率');txt('waiting','等待运行');txt('save','导出板端 PNG ↓');
  Dmem.reset();$('out').width=64;$('waiting').hidden=false;$('save').disabled=true;
  txt('output',binary?'运行结果':'板端卷积');txt('check',binary?'等待运行':'等待发送');
  for(const key of ['actual','cycles','miss','rate','trace','panel'])txt(key,key==='trace'||key==='panel'?'':'—');
@@ -48,9 +48,46 @@ function resetRows(){
 }
 const binaryDrafts=new Map();
 let draftKey='';
+let channels=[];
+// Otsu separation on the actual sampled grid, including chromatic contrast.
+function segment(n){
+ const picks=[];
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   if(n===8&&(!x||!y||x===7||y===7))continue;
+   picks.push(Math.floor((2*y+1)*32/n)*64+Math.floor((2*x+1)*32/n));
+ }
+ let best={values:base,name:'灰度',cut:128,score:0};
+ for(const [i,values] of [base,...channels].entries()){
+   const hist=new Uint32Array(256);
+   let sum=0,left=0,total=0;
+   for(const k of picks){hist[values[k]]++;sum+=values[k]}
+   for(let v=0;v<255;v++){
+     left+=hist[v];total+=hist[v]*v;
+     const right=picks.length-left;
+     if(!left||!right)continue;
+     const score=left*right*(total/left-(sum-total)/right)**2;
+     if(score>best.score)best={values,name:['灰度','红通道','绿通道','蓝通道'][i],cut:v+1,score};
+   }
+ }
+ if(!best.score)best.cut=base[picks[0]]<255?base[picks[0]]+1:255;
+ return best;
+}
 function binaryEditor(editing){
  const input=$('asm'),size=$('binarySize'),algorithm=$('algorithm').value;
- const make=n=>Binary.compile($('mask').value,base,algorithm,n,Number($('threshold').value));
+ const make=n=>{
+   const image=$('mask').value==='photo';
+   const auto=image&&$('seg').value==='auto';
+   const part=auto?segment(n):{values:base,name:'灰度'};
+   if(auto)$('threshold').value=part.cut;
+   txt('cutoff',$('threshold').value);
+   const p=Binary.compile($('mask').value,part.values,algorithm,n,Number($('threshold').value));
+   if(image){
+     const count=p.bits.reduce((a,b)=>a+b,0);
+     txt('segmentInfo',part.name+' · 前景 '+count+' / '+n*n+
+      (auto&&!part.score?' · 采样区颜色单一，请增大分辨率或换图':!count?' · 无前景，请提高阈值或改用自动分割':' · 调节滑块切换为手动灰度'));
+   }
+   return p;
+ };
  let p=make(Number(size.value));
  // Small programs embed the mask as instructions. Large ones receive it via P.
  const key=()=>algorithm+':'+p.n+(p.n===8?':'+p.bits.join(''):'');
@@ -75,9 +112,12 @@ function compile(event){
  document.body.classList.toggle('general',general);
  $('generalBlock').hidden=!general;$('photoBlock').hidden=general;
  $('binaryTools').hidden=$('reference').hidden=!binary;
- $('originalPhoto').hidden=binary;
+ const color=binary&&$('mask').value==='photo';
+ $('originalPhoto').hidden=binary&&!color;
+ document.querySelector('.pictures').classList.toggle('color',color);
+ txt('segmentInfo','');
  txt('reset',binary?'恢复当前模板':'恢复示例');
- $('simulate').hidden=!binary&&!general;
+ $('simulate').hidden=$('mode').value==='hand';
  document.querySelector('h1').textContent=binary?'二值内轮廓对照':general?'通用汇编编程':'照片边缘提取';
  txt('subtitle',binary?dim($('binarySize').value)+' 二值图　·　四邻域拉普拉斯　·　中心为 1 且至少一个邻点为 0':'3 × 3 拉普拉斯卷积　·　零填充　·　绝对值阈值');
  txt('measure',binary?'完成指令':general?'x12（有符号）':'执行分辨率');
@@ -110,14 +150,15 @@ async function photo(file){
  busy=true;lock();observing=false;
  try{
   const img=await createImageBitmap(file),w=img.width,h=img.height,d=Math.min(w,h);
-  txt('original',dim(w).replaceAll(' ',''));
+  txt('original',w+'×'+h);
   const ctx=$('src').getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,384,384);
   ctx.drawImage(img,(w-d)/2,(h-d)/2,d,d,0,0,384,384);img.close();
   const small=document.createElement('canvas');small.width=small.height=64;
   const g=small.getContext('2d');g.imageSmoothingQuality='high';g.drawImage($('src'),0,0,64,64);
   const data=g.getImageData(0,0,64,64).data;
   base=Uint8Array.from({length:4096},(_,i)=>Math.round(.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2]));
-  if(binary)$('mask').value='photo';
+  channels=[0,1,2].map(c=>Uint8Array.from({length:4096},(_,i)=>data[i*4+c]));
+  if(file instanceof File||binary){$('mask').value='photo';$('seg').value='auto'}
   compile();
  }catch(e){msg('无法解码照片，请换用 JPG 或 PNG',true)}
  finally{busy=false;lock()}
@@ -139,6 +180,16 @@ function trace(r){
   }else cell(frame.stall?'停顿':'');
  });
 }
+function saveReplay(p,r,output,input,packed){
+ const n=r.n||p.n,words=p.words.slice();
+ if(r.manual)words[0]=(n<<20)|0x613;
+ const {cycles,branches,misses,x12,hi,trace,frames,offline,rev,memory}=r;
+ const predict=offline?r.predict:!!(r.status&32);
+ const data={n,words,cycles,branches,misses,x12,hi,trace,frames,offline,rev,memory,predict,
+  packed,input:Array.from(input),output,kind:binary?p.title:'灰度卷积'};
+ try{sessionStorage.setItem('rv-photo',JSON.stringify(data));$('replay').hidden=false}
+ catch{txt('readback','浏览器无法保存本次回放，请检查网站存储权限')}
+}
 function show(r,p=program){
  clearResult();actual=r.n;
  const ok=(r.status&1)&&!(r.status&24)&&r.writes===r.n*r.n&&r.x12===r.n;
@@ -146,6 +197,7 @@ function show(r,p=program){
  const source=r.offline?'离线模拟':'实板';
  const rate=r.branches?((1-r.misses/r.branches)*100).toFixed(2)+'%':'—';
  txt('actual',dim(r.n));txt('cycles',r.cycles);txt('miss',r.misses+' / '+r.branches);txt('rate',rate);
+ txt('strategy',name==='dynamic'?'动态命中率':'静态顺序命中率');
  trace(r);
  if(binary){
    actual=p.n;
@@ -161,6 +213,7 @@ function show(r,p=program){
    txt('readback','x12 = '+r.x12+'　 '+stored+'　 停顿 '+r.stalls+' 拍');
    txt('check',source+' · '+matches+'/'+ref.length+' 像素一致');
    msg(matches===ref.length?'结果与参考轮廓一致':p.custom?'自定义程序与参考轮廓相差 '+(ref.length-matches)+' 个像素':'存在像素差异，请检查程序和位流',!p.custom&&matches!==ref.length);
+   saveReplay(p,r,bits.map(b=>b*255),p.bits,binary&&p.n===8);
    r.pixels=bits;
    txt('binaryCompare',Binary.compare(p,r));
  }else if(general){
@@ -168,16 +221,17 @@ function show(r,p=program){
    msg(source+' · 已完成 '+r.retired+' 条指令 · x12 = '+Dmem.hex(r.x12)+' · 写入 '+r.writes+' 个字');
    Dmem.attach(r,0);
  }else{
- txt('input','板端输入 · '+dim(r.n));canvas('gray',r.gray,r.n);
+ txt('input',source+'输入 · '+dim(r.n));canvas('gray',r.gray,r.n);
  if(r.manual)txt('panel',['调试页 · BTN0 运行，BTN1 暂停，BTN2 单步。SW1:0 设为 01 手绘、10 回读、11 配置，再按 BTN3。','手绘页 · 四位拨码指定四像素，BTN0 写入，BTN1 后退，BTN2 清空，BTN3 保存退出。','回读页 · BTN0 下一组，BTN1 上一组，BTN2 回起点，BTN3 退出。','配置页 · BTN2 循环切换边长，BTN0 装载返回，再按 BTN0 运行。'][r.page]+' 当前组 '+r.pos);
  if(!ok){
   const fail=r.status&25;
   msg(r.status&8?'程序超过 200 万拍，已停止':fail?'输出不完整。检查 x12、SB 地址和写入数 '+r.writes:r.status&2?'正在运行':'已装载 · 等待板上按键',!!fail);
   return;
  }
+ saveReplay(p,r,r.pixels,r.gray,false);
  canvas('out',r.pixels,r.n);$('waiting').hidden=true;$('save').disabled=false;
- txt('output','实板输出 · '+dim(r.n));txt('check','已回读 '+r.writes+' 像素');
- msg('完成 · x12 = '+r.x12+'，DMEM 从 0x2000 起连续写入 '+r.writes+' 字节');
+ txt('output',source+'输出 · '+dim(r.n));txt('save','导出'+source+' PNG ↓');txt('check',source+' · '+r.writes+' 像素');
+ msg(source+'完成 · x12 = '+r.x12+'，DMEM 从 0x2000 起连续写入 '+r.writes+' 字节');
  }
  const key=JSON.stringify([source,p.words,p.mode,p.bits,r.gray]);
  if(key!==lastKey){resetRows();lastKey=key}
@@ -216,6 +270,14 @@ async function run(offline){
    const result=await Binary.readback(p,predict,offline);
    show(result,p);return;
   }
+  if(offline&&!general){
+   const n=p.n,at=i=>Math.floor((2*i+1)*32/n);
+   const gray=Array.from({length:n*n},(_,i)=>base[at(Math.floor(i/n))*64+at(i%n)]);
+   const sim=Sim.run({choice:1,words:p.words,predict,photo:{n,bits:gray}});
+   show({...sim.stats,n,gray,status:1,pixels:sim.pixels,writes:sim.pixels.length,x12:sim.x12,
+     branches:sim.predictor.branches,misses:sim.predictor.misses,frames:sim.frames,offline:true,predict},p);
+   return;
+  }
   if(offline){
    const sim=Sim.run({choice:1,words:p.words,predict});
    show({...sim.stats,memory:sim.memory,x12:sim.x12,branches:sim.predictor.branches,misses:sim.predictor.misses,
@@ -244,7 +306,8 @@ $('reset').onclick=()=>{
  compile();
 };
 $('binarySize').onchange=$('mask').onchange=$('algorithm').onchange=compile;
-$('threshold').oninput=compile;
+$('threshold').oninput=()=>{$('seg').value='manual';compile()};
+$('seg').onchange=compile;
 $('asm').oninput=compile;
 $('mode').onchange=()=>{
  if(general)generalDraft=$('asm').value;

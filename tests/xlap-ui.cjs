@@ -31,7 +31,7 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     await page.waitForFunction(()=>document.querySelector('#planned').textContent.includes('38'));
     const original=await el('asm').inputValue();
     await select('mode','binary');
-    assert.equal(await el('predict').inputValue(),'0');
+    assert.equal(await el('predict').inputValue(),'1');
     assert.equal(await el('run').isDisabled(),true);
     for (const sample of ['heart','dot','square','black','pet','photo']){
       await select('mask',sample);
@@ -186,6 +186,10 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
       assert.equal(await value('check'),'实板 · '+n*n+'/'+n*n+' 像素一致');
     }
     assert.deepEqual(photoCalls,[16,32,64]);
+    const snapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('rv-photo')));
+    assert.equal(snapshot.output.length,4096);
+    assert.equal(snapshot.predict,true);
+    assert.equal(snapshot.input.length,4096);
     const saved=await el('asm').inputValue();
     await el('asm').fill(saved+'\nNOP');
     const send=page.waitForRequest(r=>r.url().endsWith('/run'));
@@ -204,6 +208,35 @@ with bridge.http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as s
     assert.doesNotMatch(await value('binaryCompare'),/两版/);
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
+    await page.setViewportSize({width:1366,height:900});
+    const pngData=await page.evaluate(()=>{
+      const c=document.createElement('canvas');c.width=c.height=64;
+      const g=c.getContext('2d');g.fillStyle='#ffff00';g.fillRect(0,0,32,64);
+      g.fillStyle='#00ffff';g.fillRect(32,0,32,64);
+      return c.toDataURL().split(',')[1];
+    });
+    await el('file').setInputFiles({name:'bright.png',mimeType:'image/png',buffer:Buffer.from(pngData,'base64')});
+    await page.waitForFunction(()=>document.querySelector('#segmentInfo').textContent.includes('2048 / 4096'));
+    await el('simulate').click();
+    await el('replay').click();
+    await page.waitForFunction(()=>document.querySelector('#memValue').textContent.includes('0x2000'));
+    await el('firstInput').click();
+    assert.match(await value('memValue'),/0x0043/);
+    await el('address').fill('12287');await el('address').press('Enter');
+    assert.match(await value('memValue'),/0x2FFF/);
+    await el('address').fill('12288');await el('address').press('Enter');
+    assert.match(await value('memInfo'),/不在/);
+    await el('branch').click();
+    assert.match(await value('explain'),/预测/);
+    await page.goto(String(url).trim());
+    await el('simulate').click();
+    await el('replay').click();
+    await page.waitForFunction(()=>document.querySelector('#memValue').textContent.includes('0x2000'));
+    await page.goto(String(url).trim());
+    await select('mode','binary');
+    await el('simulate').click();
+    await el('replay').click();
+    await page.waitForFunction(()=>document.querySelector('#memValue').textContent.includes('0x50'));
     assert.deepEqual(errors,[]);
     console.log('UI PASS 8/16/32/64, real photo upload, 64x64 PNG, DMEM, drafts, mock board and truncated output');
   }finally{await browser.close()}

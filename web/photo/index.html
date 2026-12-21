@@ -13,12 +13,12 @@
 <div id="binaryTools" hidden>
 <div class="row">
 <select id="binarySize" aria-label="二值分辨率"><option value="8">8 × 8</option><option value="16">16 × 16</option><option value="32">32 × 32</option><option value="64">64 × 64</option></select>
-<select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo">当前照片 · 暗部采样</option></select>
+<select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo">当前照片 · 自动或手动分割</option></select>
 <select id="algorithm" aria-label="指令模板"><option value="rv32i">普通指令</option><option value="xlap">XLAP · 独立 IP</option></select>
 </div>
-<label id="thresholdRow" hidden>暗部阈值
+<div id="thresholdRow" hidden><select id="seg"><option value="auto">自动分割 · 彩色</option><option value="manual">手动 · 灰度</option></select><label for="threshold">阈值</label>
 <input id="threshold" type="range" min="0" max="255" value="128">
-<output id="cutoff" for="threshold">128</output></label>
+<output id="cutoff" for="threshold">128</output></div><p id="segmentInfo"></p>
 <p id="readback" role="status"></p>
 <p id="binaryCompare" role="status"></p>
 </div>
@@ -28,8 +28,8 @@
 <figure><figcaption id="input">灰度采样</figcaption><canvas id="gray" width="64" height="64"></canvas></figure>
 <figure><figcaption id="output">板端卷积</figcaption><div class="empty"><canvas id="out" width="64" height="64"></canvas><span id="waiting">等待板端回读</span></div></figure>
 </div>
-</div><div id="generalBlock" hidden><div class="bar"><h2>通用 RV32I 程序</h2></div><p>使用 ADD、SUB、逻辑、移位、分支和对齐的 LW / SW。将结果写入 x12，使用 SW 保存需要查询的数据。</p><section class="memory"><h2>DMEM 内存查询</h2><p>最终值 · 字节地址 0x00～0xFC，4 字节对齐</p><div class="ask"><input id="address" aria-label="DMEM 字节地址" value="0x00" placeholder="十进制或 0x 地址" autocomplete="off"><button id="readBtn">读取 ↵</button></div><output id="memValue"></output><p id="memInfo" role="status"></p></section></div><div class="stats"><div><span id="measure">执行分辨率</span><strong id="actual">—</strong></div><div>执行周期<strong id="cycles">—</strong></div><div>分支误判 / 总数<strong id="miss">—</strong></div><div>预测命中率<strong id="rate">—</strong></div></div>
-<div class="bar"><h2>分支预测对照</h2><span id="compare">同图同程序分别运行两次</span></div>
+</div><div id="generalBlock" hidden><div class="bar"><h2>通用 RV32I 程序</h2></div><p>使用 ADD、SUB、逻辑、移位、分支和对齐的 LW / SW。将结果写入 x12，使用 SW 保存需要查询的数据。</p><section class="memory"><h2>DMEM 内存查询</h2><p>最终值 · 字节地址 0x00～0xFC，4 字节对齐</p><div class="ask"><input id="address" aria-label="DMEM 字节地址" value="0x00" placeholder="十进制或 0x 地址" autocomplete="off"><button id="readBtn">读取 ↵</button></div><output id="memValue"></output><p id="memInfo" role="status"></p></section></div><div class="stats"><div><span id="measure">执行分辨率</span><strong id="actual">—</strong></div><div>执行周期<strong id="cycles">—</strong></div><div>分支误判 / 总数<strong id="miss">—</strong></div><div><span id="strategy">预测命中率</span><strong id="rate">—</strong></div></div>
+<a hidden id="replay" href="/lab#photo">查看本次照片的逐拍回放与内存 →</a><div class="bar"><h2>分支预测对照</h2><span id="compare">同图同程序分别运行两次</span></div>
 <table><thead><tr><th>策略</th><th>周期</th><th>误判</th><th>命中率</th><th>回读</th></tr></thead>
 <tbody><tr id="static"><td>静态顺序</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr id="dynamic"><td>动态 BHT + BTB</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>

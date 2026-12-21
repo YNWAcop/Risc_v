@@ -6,3 +6,4 @@
 @media(max-width:1000px){.top,.bottom{grid-template-columns:1fr}#presets{display:grid;grid-template-columns:1fr 1fr}#catalog{text-align:center}#summary{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:665px){#pipe{grid-template-columns:repeat(5,128px);overflow:auto}.deck{padding:13px}.controls{flex-wrap:wrap}.line{flex-wrap:wrap}#summary div{padding-left:5px}#summary strong{font-size:17px}.clock b{font-size:22px}#form .pair-operation{grid-template-columns:1fr}}
 #form .program-head strong{font:600 14px "Microsoft YaHei",sans-serif;color:#e9f9f6}#form .program-head span{color:#b3dacf}#form .catalog-foot .primary{min-width:155px}#form .experiment-detail pre{color:#d8ffed}#form .catalog-foot{flex-wrap:wrap}
+#code{max-height:380px;overflow:auto}#photoRange button{font-size:12px;padding:4px 9px}#summary strong{overflow-wrap:anywhere}.deck .line{flex-wrap:wrap}#explain{flex:1;min-width:180px}

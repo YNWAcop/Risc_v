@@ -14,3 +14,7 @@ header{flex-wrap:wrap}nav,.ask{display:flex;gap:8px}nav a{padding:7px 14px;color
 #reference{order:1}
 #reference + figure + figure{order:2}
 @media(max-width:560px){.pictures{gap:6px}figcaption{font-size:11px}.bar{padding:10px 0}.panel{overflow:auto}.row select{min-width:140px}}
+#thresholdRow{flex-wrap:wrap}#thresholdRow select{max-width:190px}#threshold{min-width:90px}
+#replay{display:inline-block;color:#006e60;font-weight:bold;margin-top:14px}
+.pictures.color{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){.pictures.color{grid-template-columns:repeat(2,minmax(0,1fr))}}

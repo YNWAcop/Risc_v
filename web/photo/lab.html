@@ -4,16 +4,16 @@
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/menu.css"><link rel="stylesheet" href="/lab.css">
 <header><div><b class="brand">RV32</b>　单核图像实验台</div><nav><a href="/">照片与编程</a><a aria-current="page" href="/lab">流水线实验</a></nav><span id="link">正在连接…</span></header>
 <main>
-<section class="top"><aside class="panel"><h2>课堂实验</h2><div id="presets"></div><button id="catalog">▦　实验目录　›</button></aside>
+<section class="top"><aside class="panel"><h2>课堂实验</h2><button id="lastPhoto" hidden>最近照片<small>末 32 拍与内存</small></button><div id="presets"></div><button id="catalog">▦　实验目录　›</button></aside>
 <section class="deck">
 <div class="line"><div><span id="source"></span>　<span id="count"></span><h1 id="title">加载暂停</h1></div><div class="clock">时钟周期　<b id="current"></b> / <span id="total"></span></div></div>
 <div id="pipe"></div>
-<div class="line"><div id="explain"></div><button id="event">下一事件 ↗</button></div>
+<div class="line"><div id="explain"></div><button id="branch" hidden>下一分支</button><button id="event">下一事件 ↗</button></div>
 <div class="controls"><button id="home" title="回到第一拍">↺</button><button id="prev" title="上一拍">◀</button><button id="play">▶ 播放</button><button id="next" title="下一拍">▶</button><input id="time" aria-label="当前时钟周期" type="range" min="0" value="0"><select id="speed" aria-label="播放速度"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select></div>
 </section></section>
 <div id="summary" class="panel"></div>
 <section class="bottom"><section class="panel scope"><div class="bar"><h2>时序观察</h2><div><button id="wave">信号波形</button> <button id="matrix">指令时空图</button></div></div><div id="timeline"></div></section>
-<section class="panel info"><section class="memory"><h2>DMEM 内存查询</h2><p>最终值 · 字节地址 0x00～0xFC，4 字节对齐</p><div class="ask"><input id="address" aria-label="DMEM 字节地址" value="0x00" placeholder="十进制或 0x 地址" autocomplete="off"><button id="readBtn">读取 ↵</button></div><output id="memValue"></output><p id="memInfo" role="status"></p></section><div class="bar"><h2>指令回放</h2><select id="follow" aria-label="光标跟随"><option>IF</option><option>ID</option><option selected>EX</option><option>MEM</option><option>WB</option></select></div><div id="code"></div></section></section>
+<section class="panel info"><section class="memory"><h2>DMEM 内存查询</h2><p id="memRange">最终值 · 字节地址 0x00～0xFC，4 字节对齐</p><div id="photoRange" hidden><button id="firstInput">首个输入</button> <button id="firstOutput">首个输出</button></div><div class="ask"><input id="address" aria-label="DMEM 字节地址" value="0x00" placeholder="十进制或 0x 地址" autocomplete="off"><button id="readBtn">读取 ↵</button></div><output id="memValue"></output><p id="memInfo" role="status"></p></section><div class="bar"><h2>指令回放</h2><select id="follow" aria-label="光标跟随"><option>IF</option><option>ID</option><option selected>EX</option><option>MEM</option><option>WB</option></select></div><div id="code"></div></section></section>
 </main>
 <dialog id="form" aria-labelledby="catalogTitle">
   <form id="inputs">
