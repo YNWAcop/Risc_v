@@ -43,9 +43,36 @@ static u32 group(u32 out){
  }
  return bits;
 }
+// Quick XLAP panel. page 8 is armed, 15 retains a completed result after exit.
+enum { ARMED=8, ENTERED, SEND, LOADED, CONFIRMED, STARTED, FINISHED, EXITED };
+static void quick(u32 s,u32 k,u32 sw){
+ if(page==STARTED && (s&25)){page=FINISHED;rev++;}
+ if(k&8){
+  if(page==ARMED||page==EXITED){manual=2;page=ENTERED;pos=0;}
+  else {if(page==STARTED)command(OP(7));manual=0;page=page==FINISHED?EXITED:ARMED;pos=0;}
+  rev++;
+ }else if((k&4)&&manual==2&&page!=STARTED){
+  page=SEND;pos=0;rev++;
+ }else if((k&2)&&(page==LOADED||page==CONFIRMED||page==FINISHED)){
+  if(sw && !(sw&(sw-1))){
+   resize(8*sw);
+   // Fixed template: penultimate ADDI x2,x2,66-N skips the padding.
+   code[len-2]=((66-n)<<20)|0x10113;
+   load(0);page=CONFIRMED;pos=sw;
+  }else{page=LOADED;pos=16;}
+  rev++;
+ }else if((k&1)&&page==CONFIRMED){
+  command(OP(5));page=STARTED;rev++;
+ }
+ u32 rgb=page==STARTED?0x20:(page==FINISHED||page==EXITED)?(s&24?0x40:0x70):0x10;
+ u32 value=rgb|((page>=CONFIRMED&&page<=FINISHED)?pos:0);
+ if(lights!=value){command(OP(11)|value);lights=value;}
+}
+
 static void panel(void){
  u32 s=stat(0),buttons=(s>>8)&15,k=buttons&~old,sw=(s>>12)&15;
  old=buttons;
+ if(page>=ARMED){quick(s,k,sw);return;}
  if(!manual||!len)k=0;
  if(k){
   if(page==0){
@@ -80,6 +107,7 @@ static void panel(void){
  else if(page==3)value=0x60|(n==8?1:n==16?2:n==32?4:8);
  else value=(s&24?0x40:s&1?0x70:s&2?0x20:0x10)|
    (buttons&2?stat(1)&15:((!!stat(7))<<3)|((!!stat(5))<<2)|((!!stat(6))<<1)|(s&1));
+ if(!manual)value&=0x70;
  if(value!=lights){command(OP(11)|value);lights=value;}
 }
 static byte check;
@@ -98,8 +126,9 @@ static void reply(int full){
  }
  tx(check);
 }
-static int accept(void){
+static int accept(int keys){
  u32 size=packet[0],count=packet[1],flags=packet[2];
+ if(keys&&(manual!=2||page!=SEND||size!=64||count!=26||flags>1))return 0;
  if(size<8||size>64||!count||count>64||flags>3)return 0;
  if((flags&2)&&size!=8&&size!=16&&size!=32&&size!=64)return 0;
  for(u32 i=0;i<count;i++){
@@ -113,6 +142,10 @@ static int accept(void){
   code[i]=v;
  }
  for(u32 i=0;i<4096;i++)image[i]=packet[259+i];
+ if(keys){
+  pred=flags&1;len=count;resize(64);page=LOADED;rev++;
+  return 1;
+ }
  pred=flags&1;manual=flags>>1;len=count;page=0;resize(size);load(!manual);
  return 1;
 }
@@ -143,7 +176,11 @@ void test_main(void){
  for(;;){
   if(!(U(44)&2)){
    byte b=U(48);
-   if(b=='P'||b=='L'||b=='M'){
+   if(b=='Y'||b=='Z'){
+    if(b=='Y'){if(page<ARMED){manual=0;page=ARMED;pos=0;rev++;}}
+    else if(page>=ARMED){manual=0;page=0;pos=0;rev++;}
+    tx('K');
+   }else if(b=='Q'||b=='P'||b=='L'||b=='M'){
     u32 size=b=='M'?1:b=='L'?258:sizeof packet;
     byte sum=0;u32 i=0;
     for(;i<=size;i++){
@@ -155,7 +192,7 @@ void test_main(void){
     }
     if(i!=size+1||sum)tx('E');
     else if(b=='M')read_lab();
-    else tx((b=='L'?load_lab():accept())?'K':'E');
+    else tx((b=='L'?load_lab():accept(b=='Q'))?'K':'E');
    }else if(b=='?'||b=='F')reply(b=='F');
   }
   panel();

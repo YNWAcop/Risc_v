@@ -12,10 +12,13 @@
 <div id="photoBlock"><div class="bar"><h2>图像对照</h2><span id="check">等待发送</span></div>
 <div id="binaryTools" hidden>
 <div class="row">
-<select id="binarySize" aria-label="二值分辨率"><option value="8">8 × 8 打包</option><option value="16">16 × 16</option><option value="32">32 × 32</option><option value="64">64 × 64</option></select>
-<select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo">当前照片 · 自动或手动分割</option></select>
-<select id="algorithm" aria-label="指令模板"><option value="rv32i">普通指令</option><option value="xlap">XLAP · 独立 IP</option></select>
+<select id="binarySize" aria-label="二值分辨率"><option value="8">8 × 8 打包</option><option value="16">16 × 16</option><option value="32" selected>32 × 32</option><option value="64">64 × 64</option><option value="128">128 × 128 分块</option></select>
+<select id="mask" aria-label="二值图案"><option value="heart">爱心</option><option value="black">全黑</option><option value="dot">单点</option><option value="square">实心方块</option><option value="pet">宠物掩膜</option><option value="photo" selected>当前照片 · 自动或手动分割</option></select>
+<select id="algorithm" aria-label="指令模板"><option value="rv32i">普通指令</option><option value="xlap" selected>XLAP · 独立 IP</option></select>
 </div>
+<div id="keyBox" hidden><strong id="keyStatus" role="status">按 BTN3 进入手动控制</strong>
+BTN3 进入或退出，BTN2 下发，BTN1 确认，BTN0 运行。使用固定 XLAP 程序。<br>
+SW3～SW0　1000 选 64　0100 选 32　0010 选 16　0001 选 8</div>
 <div id="originRow"><span id="originName"></span> <button id="usePhoto" type="button">使用当前照片</button></div>
 <div id="thresholdRow" hidden><select id="seg"><option value="auto">自动分割 · 彩色</option><option value="manual">手动 · 灰度</option></select><label for="threshold">阈值</label>
 <input id="threshold" type="range" min="0" max="255" value="128">
@@ -39,7 +42,7 @@
 </section>
 <section class="panel code">
 <div class="bar"><h2>在线编程</h2><button id="reset">恢复示例</button></div>
-<div class="row"><select id="mode" aria-label="运行模式"><option value="asm">汇编控制</option><option value="binary">二值轮廓 · XLAP</option><option value="general">通用程序</option><option value="hand">手动控制</option></select>
+<div class="row"><select id="mode" aria-label="运行模式"><option value="asm">汇编控制</option><option value="binary" selected>二值轮廓 · XLAP</option><option value="general">通用程序</option><option value="hand">手动控制</option></select>
 <select id="predict"><option value="1">动态 BHT + BTB</option><option value="0">静态顺序取指</option></select></div>
 <p id="hint"></p>
 <textarea id="asm" spellcheck="false" aria-label="汇编或机器码"></textarea>

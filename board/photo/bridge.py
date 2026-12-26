@@ -19,7 +19,7 @@ FILES = {'/lab':'photo/lab.html','/lab.js':'photo/lab.js','/lab.css':'photo/lab.
          '/memory.js':'photo/memory.js','/menu.js':'photo/menu.js','/menu.css':'photo/menu.css',
          '/wave.js':'image_studio/wave.js','/sim.js':'shared/sim.js','/': 'photo/index.html', '/studio.js': 'photo/studio.js',
          '/style.css': 'photo/style.css', '/kernel.s': 'photo/kernel.s',
-         '/assembler.js': 'image_studio/assembler.js', '/cat.png': 'panel64_live/assets/chelsea.png'}
+         '/assembler.js': 'image_studio/assembler.js', '/2cat.jpg': 'photo/2cat.jpg', '/cat.png': 'panel64_live/assets/chelsea.png'}
 FIELDS = 'status cycles branches misses taken stalls forwards redirects retired x12 writes n rev manual page pos'.split()
 port = None
 
@@ -98,6 +98,23 @@ def snapshot(full):
     return result
 
 
+def keys(job):
+    if not port:
+        raise ValueError('未连接开发板')
+    mode=job.get('action')
+    if mode=='send':
+        data=b'Q'+pack(job)[1:]
+    elif mode in ('arm','leave'):
+        data=b'Y' if mode=='arm' else b'Z'
+    else:
+        raise ValueError('未知按键操作')
+    port.reset_input_buffer()
+    port.write(data)
+    if receive(1)!=b'K':
+        raise ValueError('请确认新版 ELF 和按键步骤')
+    return snapshot(False)
+
+
 def board(job,lab=False):
     if not port:
         raise ValueError('未连接开发板，仅可预览输入和编译')
@@ -129,7 +146,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_request(self, post):
         if self.headers.get('Host') != HOST:
             return self.send_error(403)
-        if post and (self.path not in ('/run','/execute','/memory') or self.headers.get('Origin')!='http://'+HOST
+        if post and (self.path not in ('/run','/execute','/memory','/keys') or self.headers.get('Origin')!='http://'+HOST
                      or self.headers.get_content_type()!='application/json'):
             return self.send_error(403)
         try:
@@ -139,11 +156,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError('请求长度无效')
                 job=json.loads(self.rfile.read(length))
                 with lock:
-                    result=memory(job) if self.path=='/memory' else board(job,self.path=='/execute')
+                    result=keys(job) if self.path=='/keys' else memory(job) if self.path=='/memory' else board(job,self.path=='/execute')
             elif self.path in FILES:
                 f=ROOT/'web'/FILES[self.path]
                 self.answer(f.read_bytes(),{'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
-                      '.css':'text/css','.png':'image/png','.s':'text/plain; charset=utf-8'}[f.suffix])
+                      '.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.s':'text/plain; charset=utf-8'}[f.suffix])
                 return
             elif self.path=='/state':
                 with lock: result=snapshot(False) if port else {'error':'预览模式 · 未连接开发板'}
